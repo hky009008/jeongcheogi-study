@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>R12 인터페이스 요구사항·요구공학 — 연결의 약속을 검토 가능한 문서로</title>
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css?v=4c5c3c74"></head>
+<body><main>
+<nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
+<h1>R12 · 인터페이스 요구사항·요구공학 — 연결의 약속을 검토 가능한 문서로</h1><div class="meta">2026-12-01 · A4 1과목 리뉴얼</div><style>figure figcaption{color:#555}@media(prefers-color-scheme:dark){figure:not(:has(img)) figcaption{color:#ddd}}</style>
+<h1>인터페이스 요구사항·요구공학 — 수리 접수의 약속 만들기</h1>
+<p>공유 기기 대여 서비스가 제휴 정비사에게 고장 접수를 넘기려 합니다. R11에서는 객체 사이의 협력을 설계했지만, 오늘은 그보다 앞선 질문으로 돌아갑니다. 두 시스템이 무엇을 약속해야 하는지 정하고, 서로 같은 뜻으로 이해했는지 검토합니다. 읽기 약 25~30분입니다.</p>
+<ul><li>개발 대상 경계와 인터페이스 요구 7항목을 설명합니다.</li><li>요구의 두 분류 축과 개발 4활동을 구별합니다.</li><li>명세 표현과 분석·설계의 경계를 구별합니다.</li><li>검토 세 기법과 FTR 지침을 사례에 적용합니다.</li></ul><div class="glance"><div><b>7</b>연계 합의 항목</div><div><b>4</b>개발 활동</div><div><b>3</b>검토 기법</div></div><div class="box"><b>오늘 이야기의 흐름</b>연결 약속 → 요구 수집·조정 → 명세 → 확인·검증 → 검토 회의</div>
+<h2>0. 기본 전제와 용어 사전</h2><div class="point"><b>핵심 한 줄</b>요구공학은 원하는 결과를 서로 확인 가능한 약속으로 만드는 일입니다.</div>
+<p>이번 개발 대상은 대여 서비스의 접수 화면과 접수 서비스입니다. 정비사 시스템은 별도 운영되며, 오늘은 구현 코드가 아니라 그 경계를 오가는 접수 약속을 다룹니다.</p>
+<p>요구사항은 이해관계자가 필요로 하는 능력이나 충족해야 할 조건입니다. 이해관계자는 사용자뿐 아니라 영향을 받는 운영자·정비사·규제 담당자도 포함합니다. 명세는 그 요구를 검토하고 구현할 수 있게 분명히 표현한 것입니다.</p>
+<p>베이스라인은 검토·승인을 거쳐 변경 통제의 기준으로 삼는 버전입니다. 승인했다고 영원히 바꾸지 못하는 문서가 아니라, 무엇을 바꾸었는지 비교할 출발점입니다.</p>
+<table><thead><tr><th>용어</th><th>뜻</th><th>수리 접수 예</th></tr></thead><tbody><tr><td>시스템 경계</td><td>이번 개발 대상 안과 밖을 가르는 선</td><td>접수 서비스는 안, 정비사 시스템은 밖</td></tr><tr><td>이해관계자</td><td>필요·제약을 제공하거나 결과에 영향을 받는 주체</td><td>고객·운영자·정비사</td></tr><tr><td>명세 / 베이스라인</td><td>표현된 약속 / 승인된 기준 버전</td><td>REP-01 요구 문장 / 승인본 v1</td></tr></tbody></table>
+<figure><svg viewBox="0 0 360 325" font-family="sans-serif" role="img" aria-label="요구공학의 가지">
+<rect width="360" height="325" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">요구공학의 가지</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f1)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">요구공학</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">요구를 이해·합의·추적</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">요구사항 개발</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">도출 · 분석 · 명세 · 확인/검증</text><rect x="24" y="225" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">요구사항 관리</text><text x="180" y="273" font-size="14" fill="#333" text-anchor="middle">모든 활동에 걸쳐 변경·추적</text>
+</svg><figcaption>요구공학은 요구사항 개발과 관리를 함께 포함합니다. 관리는 개발의 모든 활동에 걸쳐 수행합니다.</figcaption></figure>
+
+<h2>1. 장면 1 — 연결의 약속 만들기</h2><div class="point"><b>핵심 한 줄</b>인터페이스 요구사항은 경계의 상호작용에 필요한 기능과 제약입니다.</div>
+<p>먼저 개발 대상을 정했으니 어느 연결을 함께 합의해야 하는지 찾습니다. 내부 구현을 정하기 전에 연계 대상과 데이터·시점·예외 조건을 맞춰야 서로 다른 팀이 같은 접수를 처리할 수 있습니다.</p>
+<h3>내부와 외부 인터페이스</h3>
+<div class="duo"><div><p><b>정의:</b> 내부 인터페이스는 개발 대상 안의 구성 요소 사이 연결이고, 외부 인터페이스는 대상 밖 시스템과의 연결입니다. 접수 화면과 접수 서비스는 내부 연결, 접수 서비스와 정비사 시스템은 외부 연결입니다. 같은 회사 시스템이어도 경계 밖이면 외부이며, 다른 팀이라는 이유만으로 외부가 되는 것은 아닙니다.</p>
+<p>인터페이스 요구사항은 이 연결에서 제공할 기능과 지켜야 할 제약을 정합니다. 기관·담당자와 사전 협의해야 데이터의 의미와 책임이 어긋나지 않습니다. 두 팀 다 완료라고 했는데 연결만 안 되면, 완료의 뜻부터 인터페이스가 필요해져요.</p></div><figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="개발 경계를 먼저 긋기">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">개발 경계를 먼저 긋기</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f2)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">개발 대상 안</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">접수 화면 → 접수 서비스</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">대상 밖과의 연결</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">접수 서비스 → 정비사 시스템</text>
+</svg><figcaption>위 행은 내부 연결, 아래 행은 외부 연결입니다. 조직 이름 대신 개발 범위를 보세요.</figcaption></figure></div>
+
+
+<p>합의 카드의 이름은 연결을 식별하고, 대상은 상대 시스템을 특정합니다. 범위 및 내용은 포함·제외할 일을 정하고, 방식은 전달 수단을 고릅니다. 송신 데이터와 주기는 무엇을 언제 보낼지, 기타 고려사항은 실패·재전송 같은 조건을 맡습니다.</p>
+<table><thead><tr><th>합의 항목</th><th>우리 접수 카드의 값</th></tr></thead><tbody><tr><td>이름</td><td>제휴 정비 수리 접수</td></tr><tr><td>연계 대상</td><td>제휴 정비사 접수 시스템</td></tr><tr><td>범위 및 내용</td><td>고장 접수와 수신 확인, 정산 제외</td></tr><tr><td>방식</td><td>HTTPS API 호출</td></tr><tr><td>송신 데이터</td><td>접수번호·기기번호·고장코드</td></tr><tr><td>주기</td><td>고장 접수 건마다 전달</td></tr><tr><td>기타 고려사항</td><td>재전송 시 같은 번호의 중복 접수를 방지</td></tr></tbody></table>
+<figure><svg viewBox="0 0 360 325" font-family="sans-serif" role="img" aria-label="7칸의 질문 묶기">
+<rect width="360" height="325" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">7칸의 질문 묶기</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f3)"/><path d="M180 199 L180 223" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f3)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">누구와 무엇을</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">이름 · 대상 · 범위 및 내용</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">어떻게 언제</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">방식 · 송신 데이터 · 주기</text><rect x="24" y="225" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">예외는 어떻게</text><text x="180" y="273" font-size="14" fill="#333" text-anchor="middle">기타 고려: 재전송 중복 방지</text>
+</svg><figcaption>API는 통신 인터페이스의 한 예입니다. 방식 선택이 전체 요구사항을 대신하지는 않습니다.</figcaption></figure>
+
+<p><b>→ 이 장면의 결과물:</b> 초기 합의 카드. 다음에는 이 약속을 종류별로 나누고 번호를 붙입니다.</p>
+<h2>2. 장면 2 — 요구의 종류와 관리</h2><div class="point"><b>핵심 한 줄</b>기능/비기능과 사용자/시스템은 서로 다른 분류 축입니다.</div>
+<p>합의 카드가 생겨도 누구에게 얼마나 자세히 말할지와 무엇을 요구하는지는 별개입니다. 요구공학은 요구의 도출부터 검증까지 체계적으로 수행하고 변경을 관리하여 상호 이해와 추적을 돕습니다.</p>
+<p>초기에 잘못 이해한 요구를 발견하면 이미 배포한 구현을 뜯어고치는 비용을 줄일 수 있습니다. 요구사항 개발은 요구를 만들어 합의하는 활동이고, 관리는 요구의 식별·변경 통제·상태 추적을 전 기간 지원합니다. 실제로는 검토 결과를 받아 다시 도출하거나 분석하는 반복이 일어납니다.</p>
+<h3>기능 요구사항</h3>
+<p><b>정의:</b> 기능 요구사항은 시스템이 특정 입력이나 사건에 대해 수행해야 할 동작입니다. 고장 신고를 받으면 접수번호를 발급하고 정비사에게 전송하는 것은 기능입니다. 입출력과 처리 동작이 핵심이지 문장이 길거나 짧은지가 기준은 아닙니다.</p>
+<h3>비기능 요구사항</h3>
+<p><b>정의:</b> 비기능 요구사항은 동작이 갖춰야 할 품질 수준이나 구현·운영상 제약입니다. 동시 접수 100건에서 수신 확인의 95%가 2초 안에 도착해야 한다는 것은 성능 조건입니다. 무조건 빠르게보다 부하·비율·시간을 정해야 검사할 수 있지만, 그 목표가 가능한지 분석하는 비용도 생깁니다.</p>
+<p>보안이라는 단어만 보고 모두 비기능으로 찍으면 안 됩니다. 권한을 검사하여 미인가 요청을 거부한다는 동작은 기능으로 표현할 수 있고, 보호 수준이나 준수 규정은 품질·제약으로 표현할 수 있습니다. 한 문장에 섞였다면 검사 가능한 요구로 나누세요.</p>
+<h3>사용자 요구사항과 시스템 요구사항</h3>
+<p><b>정의:</b> 사용자 요구는 이용자가 이해할 언어로 필요한 서비스를 기술하고, 시스템 요구는 구현·검증의 기준이 되도록 상세화합니다. 고객의 “접수됐는지 알고 싶다”를 수신 확인의 표시 조건과 시간 조건으로 풀어 씁니다. 독자와 상세도의 차이이므로 사용자 요구에도 품질 요구가 있을 수 있습니다.</p>
+<table><thead><tr><th>상세화 관점</th><th>기능: 무엇을 하나</th><th>비기능: 어떤 수준인가</th></tr></thead><tbody><tr><td>사용자 요구</td><td>접수 결과를 알려 주세요</td><td>혼잡할 때도 오래 기다리지 않게 해 주세요</td></tr><tr><td>시스템 요구</td><td>접수번호와 수신 상태를 화면에 표시</td><td>동시100건에서95% 수신 확인 2초 이내</td></tr></tbody></table>
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="두 가지 가르는 질문">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">두 가지 가르는 질문</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f4)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">행동인가 품질·제약인가</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">기능 / 비기능</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">누가 읽고 얼마나 상세한가</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">사용자 / 시스템</text>
+</svg><figcaption>두 행은 순위가 아니라 독립적인 분류 기준입니다.</figcaption></figure>
+
+<h3>요구사항 추적성</h3>
+<p><b>정의:</b> 요구사항 추적성은 요구의 원천부터 관련 명세·시험·변경 이력까지 연결을 따라갈 수 있는 성질입니다. REP-01을 고객 문의 기록, 수신 확인 명세, 야간 접수 시험에 연결합니다. 시간이 2초에서 3초로 바뀌면 연관 시험과 합의 대상도 찾을 수 있지만, 링크를 유지하는 관리가 필요합니다.</p>
+<p>요구사항 추적 매트릭스는 요구 ID를 설계 요소·코드·시험 ID와 대응시킨 표입니다. REP-01 → 접수 확인 설계 → 확인 처리 코드 → 야간 시험 T-01을 연결하면 요구 변경의 영향과 시험 누락을 찾고, 실패한 시험에서 요구로 역추적할 수 있습니다. 요구사항 관리 도구는 이런 연결·변경 이력·영향과 비용·편익 분석을 지원하지만, 기존·신규 시스템에 부하를 주어 성능을 직접 비교하는 시험 도구와는 목적이 다릅니다.</p>
+<details><summary>직접 분류 — 먼저 생각한 뒤 열기</summary><p>① “반납 완료 때 영수증을 발급한다”는 동작이므로 기능입니다. ② “영수증 화면은 3초 안에 표시한다”는 성능 조건이므로 비기능입니다. 두 문장 모두 사용자 언어인지 시스템 상세 명세인지는 독자와 상세 조건을 따로 보아야 합니다.</p></details>
+<p><b>→ 이 장면의 결과물:</b> 요구 ID와 분류가 있는 목록. 다음에는 빠진 요구를 사람들에게서 모읍니다.</p>
+<h2>3. 장면 3 — 흩어진 요구 모으기 (도출) <span class="tag">기출 14회</span></h2><div class="point"><b>핵심 한 줄</b>도출은 잠재된 필요를 찾아 후보 요구로 드러내는 활동입니다.</div>
+<p>목록의 틀이 생겼다고 내용까지 저절로 채워지지는 않습니다. 고객·운영자·정비사마다 아는 예외가 다르므로 문서와 실제 작업을 살피고 여러 방법으로 요구 후보를 모읍니다. 요구사항 도출과 분석은 서로 결과를 주고받지만 목적은 구별해야 합니다.</p>
+<h3>인터뷰</h3>
+<p><b>정의:</b> 이해관계자에게 직접 질문하고 응답을 깊이 파고드는 기법입니다. 정비 담당자에게 야간 접수 후 실제로 언제 응답하는지 묻고 예외를 후속 질문으로 확인합니다. 소수의 맥락을 이해하는 데 좋지만 질문 편향과 많은 면담 시간이 대가입니다.</p>
+<h3>브레인스토밍</h3>
+<p><b>정의:</b> 판단을 잠시 미루고 여러 사람이 자유롭게 아이디어를 내는 집단 발상 기법입니다. 접수 누락을 줄일 방안을 먼저 넓게 모은 뒤 실현 가능성을 분석합니다. 아이디어를 모으는 시간에 바로 기각 버튼을 누르면 브레인스토밍이 침묵 수집기가 돼요.</p>
+<h3>델파이 기법</h3>
+<p><b>정의:</b> 전문가의 의견을 익명으로 여러 차례 수렴하고 요약 피드백을 주어 합의를 좁히는 기법입니다. 지역별 정비 전문가에게 미래 접수량과 대응 조건을 따로 묻습니다. 권위자의 발언 편향을 줄일 수 있지만 반복 조사에 시간이 들며 단순 공개 토론과는 다릅니다.</p>
+<h3>롤 플레잉</h3>
+<p><b>정의:</b> 참가자가 실제 사용자 역할을 맡아 상황을 재현하며 요구를 발견하는 기법입니다. 개발자가 야간 고장 고객 역할을, 운영자가 정비사 역할을 맡아 접수 화면을 따라갑니다. 말로만 듣던 불편을 발견하지만 연기한 상황이 전체 현장을 대표하는지는 별도 확인해야 합니다.</p>
+<h3>워크숍</h3>
+<p><b>정의:</b> 핵심 이해관계자가 준비된 의제 아래 함께 요구를 도출하고 합의하는 집중 협업입니다. 고객 지원팀과 정비사가 접수 확인의 뜻을 같은 자리에서 맞춥니다. 사전 자료·진행자·핵심 인물의 참여가 중요하며 단순히 사람을 모으는 것만으로는 충돌이 해결되지 않습니다.</p>
+<h3>설문 조사</h3>
+<div class="duo"><div><p><b>정의:</b> 동일한 질문을 여러 대상에게 제시해 응답을 수집하는 기법입니다. 고객 수백 명에게 접수 상태 표시 중 필요한 정보를 묻습니다. 넓은 경향을 얻기 쉽지만 이유와 예외를 깊게 캐기 어려워 인터뷰와 보완합니다.</p></div><figure><svg viewBox="0 0 360 325" font-family="sans-serif" role="img" aria-label="도출 기법 선택">
+<rect width="360" height="325" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">도출 기법 선택</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f5)"/><path d="M180 199 L180 223" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f5)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">깊이 또는 넓이</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">인터뷰: 맥락 / 설문: 다수</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">발산 또는 익명 수렴</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">브레인스토밍 / 델파이</text><rect x="24" y="225" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">체험 또는 공동 합의</text><text x="180" y="273" font-size="14" fill="#333" text-anchor="middle">롤 플레잉 / 워크숍</text>
+</svg><figcaption>기법을 우열로 외우지 말고 참여 방식과 얻을 정보로 고릅니다.</figcaption></figure></div>
+
+
+<div class="box"><b>시험에는 이렇게 나와요</b>요구 분석·프로세스 묶음은 20회 중 14회에서 확인됐습니다. 이 태그가 각 도출 기법의 개별 빈도는 아닙니다. 경청·관찰·중재는 요구를 이해하는 일이며, 코딩은 도출 기법이 아닙니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 야간 응답 불가 같은 충돌까지 담긴 후보 목록. 다음에는 가능한 약속으로 다듬습니다.</p>
+<h2>4. 장면 4 — 가능한 약속으로 조정 (분석)</h2><div class="point"><b>핵심 한 줄</b>분석은 충돌·누락·모호함을 해소하고 실행 가능한 요구로 정제합니다.</div>
+<p>도출한 “모든 기기는 즉시 정비 확정”은 야간 정비사 부재와 충돌합니다. 분석에서는 왜 이런 요구가 나왔는지 확인하고 접수 수신과 정비 일정 확정을 분리합니다. 고객은 접수 여부를 바로 알고 일정은 영업시간에 확정받도록 협의할 수 있습니다.</p>
+<h3>범위·우선순위·제약과 타당성</h3>
+<p><b>정의:</b> 분석은 중복·누락을 정리하고 요구의 우선순위와 이번 릴리스 범위를 합의하는 일도 포함합니다. 비용과 일정 제약을 설정하고 기술·운영·경제 측면에서 가능한지 타당성을 조사합니다. 모든 기능이 1순위면 우선순위표는 줄 서기를 포기한 셈이에요.</p>
+<p>이번 달 인력으로 가능한 것은 수신 확인 자동화이고, 정비 일정 추천은 다음 릴리스로 미룹니다. 정제한 요구와 합의 이유를 요구사항 정의로 문서화해야 같은 논쟁을 반복하지 않습니다. 저장소 클래스의 내부 메서드 설계서는 이 합의를 어떻게 구현할지 정하는 설계 산출물이지 분석의 직접 산출물과 같지 않습니다.</p>
+<h3>자료 흐름 지향 분석</h3>
+<div class="duo"><div><p><b>정의:</b> 데이터가 어디에서 들어와 어떤 처리와 저장을 거쳐 나가는지 중심으로 시스템을 모델링합니다. DFD는 자료 흐름도이고 자료사전은 그 흐름에 쓰이는 데이터의 구조·뜻을 정의합니다. 이 사례의 접수 레코드는 접수번호, 기기번호, 고장코드로 구성됩니다.</p></div><figure><svg viewBox="0 0 360 337" font-family="sans-serif" role="img" aria-label="자료 흐름 분석의 네 기호">
+<rect width="360" height="337" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12dfd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><path d="M180 89 L180 139" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12dfd)"/><path d="M180 205 L180 257" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12dfd)"/><text x="192" y="119" font-size="14" fill="#333">접수 정보</text><text x="192" y="239" font-size="14" fill="#333">저장 기록</text><rect x="74" y="30" width="212" height="59" rx="0" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="180" y="66" font-size="15" font-weight="700" fill="#333" text-anchor="middle">외부 실체: 고객</text><ellipse cx="180" cy="172" rx="108" ry="33" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="178" font-size="15" font-weight="700" fill="#333" text-anchor="middle">처리: 접수 등록</text><path d="M60 257 H300 M60 307 H300" fill="none" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="287" font-size="15" font-weight="700" fill="#333" text-anchor="middle">저장소: 접수 대장</text>
+</svg><figcaption>직사각형=외부 실체, 원형=처리, 평행선=저장소, 화살표=데이터 흐름. 시간 순서나 제어 흐름 화살표가 아닙니다.</figcaption></figure></div>
+
+
+<pre><code>자료사전 예
+접수 = 접수번호 + 기기번호 + 고장코드
++ : 구성 필드를 함께 포함한다는 뜻
+접수번호 : 접수를 구별하는 식별값 (예: REP-008)</code></pre>
+<h3>객체 지향 분석</h3>
+<div class="duo"><div><p><b>정의:</b> 데이터와 행동을 함께 가진 객체를 중심으로 문제 영역의 책임·관계를 찾는 분석입니다. RepairRequest는 접수번호와 상태를 가지며 수신 확인과 일정 확정 사건에 반응합니다. 분석 모델은 현실의 개념을 정리하는 것이며 아래 상자를 곧바로 특정 언어의 구현 클래스로 확정할 필요는 없습니다.</p></div><figure class="mermaid"><img src="../assets/6ba100c043dcb1b7.png" alt="도식" loading="lazy" style="width:227px"></figure></div>
+
+<p>상자 위는 객체 유형의 이름, 가운데는 기억할 속성, 괄호가 붙은 아래 항목은 행동입니다. 선은 담당 관계이고 1과 0..*는 한 정비사와 0개 이상의 접수라는 수량을 뜻합니다. UML은 이런 모델을 표현하는 통합 모델링 언어이며, 그리기만 했다고 구현 설계를 끝낸 것은 아닙니다.</p>
+<div class="steps" data-title="충돌을 발견하면 앞 활동으로 돌아갑니다">
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="1 도출한 후보">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">1 도출한 후보</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f6)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">고객 진술</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">모든 기기는 즉시 정비 확정</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">현재 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">야간 담당자 제약 미확인</text>
+</svg><figcaption>같은 요구의 문장과 결함 상태가 어떻게 바뀌는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="2 분석의 충돌 발견">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">2 분석의 충돌 발견</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f7)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">야간 02시 접수</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">정비사 부재로 일정 확정 불가</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 위치</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">즉시 확정의 뜻이 불명확</text>
+</svg><figcaption>같은 요구의 문장과 결함 상태가 어떻게 바뀌는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="3 요구 분리">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">3 요구 분리</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f8)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">수신 확인</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">접수가 도착했음을 즉시 알림</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">일정 확정</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">영업시간에 담당자 협의</text>
+</svg><figcaption>같은 요구의 문장과 결함 상태가 어떻게 바뀌는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="4 명세로 구체화">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">4 명세로 구체화</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f9)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">REP-01 수신 조건</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">동시100건 · 95% · 2초 이내</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">아직 확인할 점</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">장애 중 상태 표시 기준</text>
+</svg><figcaption>같은 요구의 문장과 결함 상태가 어떻게 바뀌는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="5 검토 후 재작업">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">5 검토 후 재작업</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f10)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">발견한 누락</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">장애 중에는 대기 상태 표시</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">앞 활동으로 복귀</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">운영자에게 예외를 다시 도출</text>
+</svg><figcaption>같은 요구의 문장과 결함 상태가 어떻게 바뀌는지 보세요.</figcaption></figure>
+
+</div>
+</div>
+<div class="box"><b>시험에는 이렇게 나와요</b>타당성 조사, 비용·일정 제약 설정, 요구사항 정의는 분석에 속할 수 있습니다. 요구 모델 작성과 구현 내부 설계는 구별해야 합니다. 도출→분석→명세→확인·검증은 기본 흐름이지만 되돌아갈 수 없는 일회용 절차는 아닙니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 합의한 요구와 분석 모델. 다음에는 같은 뜻으로 읽히도록 명세합니다.</p>
+<h2>5. 장면 5 — 누구나 같은 뜻으로 읽게 적기 (명세)</h2><div class="point"><b>핵심 한 줄</b>명세는 합의한 요구를 모호함 없이 검토 가능한 형태로 표현합니다.</div>
+<p>분석으로 “수신 확인”과 “정비 일정”을 나누었으니 이제 정확히 무엇을 검사할지 적습니다. 명세의 산출물인 요구사항 명세서는 이해관계자 합의와 구현·시험의 기준이 됩니다. 빠르게라는 요구는 서버보다 사람마다 해석 속도가 먼저 달라져요.</p>
+<h3>비정형·준정형·정형 표현</h3>
+<div class="duo"><div><p><b>정의:</b> 비정형 명세는 주로 자연어로 요구를 표현하여 접근하기 쉽지만 해석이 갈릴 수 있습니다. 준정형 표현은 도식과 구조화된 표기로 관계를 드러내고, 정형 명세는 수학적 구문과 의미로 조건을 엄밀하게 표현합니다. 정형은 모호함을 줄이고 논리 검토를 돕지만 학습·작성 비용이 들며 사용자의 진짜 의도까지 자동 보장하지는 않습니다.</p>
+<p>예를 들어 “새 접수번호는 기존 번호와 겹치지 않는다”를 조건식으로 적을 수 있습니다. ∉는 “원소로 속하지 않는다”, 집합은 대상들을 모은 것입니다. 접수번호 ∉ 기존번호집합은 새 번호가 이미 발급한 번호의 모음에 없다는 뜻입니다.</p></div><figure><svg viewBox="0 0 360 325" font-family="sans-serif" role="img" aria-label="같은 요구의 세 표현">
+<rect width="360" height="325" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">같은 요구의 세 표현</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f11)"/><path d="M180 199 L180 223" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f11)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">자연어</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">새 접수번호는 중복되지 않는다</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">조건식</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">접수번호 ∉ 기존번호집합</text><rect x="24" y="225" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">상태표</text><text x="180" y="273" font-size="14" fill="#333" text-anchor="middle">중복이면 거절 / 신규면 등록</text>
+</svg><figcaption>모양보다 의미와 해석 규칙이 얼마나 엄밀하게 정해졌는지 보세요.</figcaption></figure></div>
+
+
+<h3>FSM · Decision Table</h3>
+<p><b>정의:</b> FSM(유한 상태 기계)은 유한한 상태와 사건에 따른 전이를 나타내고, Decision Table(의사결정표)은 조건 조합별 행동을 표로 대응합니다. 접수 상태가 대기에서 확인으로 변하는 규칙은 FSM으로, 중복 여부와 권한 유무에 따른 거절 조건은 의사결정표로 정리할 수 있습니다. 둘 다 이름만으로 정형성 여부를 판단하지 말고 의미 정의를 살펴야 합니다.</p>
+<h3>ER 모델 · State Chart · SADT</h3>
+<p><b>정의:</b> ER 모델은 개체와 관계를, State Chart는 상태와 전이를 중심으로 표현합니다. SADT는 구조적 분석·설계 기법으로 기능과 데이터의 관계를 구조화합니다. 접수와 정비사 관계, 접수 상태 변화, 접수 처리 활동은 서로 다른 관점이므로 State Chart와 SADT를 같은 표기법으로 외우지 않습니다.</p>
+<h3>VDM · Z-스키마</h3>
+<p><b>정의:</b> VDM은 수학적 모델로 데이터와 연산의 조건을 명세하는 방법이고, Z-스키마는 집합·논리와 스키마 구조로 상태·제약·연산을 표현하는 방법입니다. 번호 집합과 등록 전후 조건을 엄밀히 정의하는 데 쓸 수 있습니다. 영어 기호를 쓴다는 사실이 아니라 수학적 의미와 규칙이 핵심입니다.</p>
+<h3>Petri-Nets · CSP</h3>
+<p><b>정의:</b> Petri net은 장소·전이·토큰으로 동시 진행과 자원 조건을 표현합니다. CSP는 프로세스 사이의 통신과 동기화를 수학적으로 표현합니다. 정비사 응답과 접수 처리가 병행되는 상황을 살필 때 유용하지만, 도형이 있다고 비정형이거나 소스코드가 있어야 정형인 것은 아닙니다.</p>
+<table><thead><tr><th>시험 분류를 읽는 관점</th><th>기억할 예와 주의</th></tr></thead><tbody><tr><td>자연어 중심·도식적 표현 묶음</td><td>FSM·Decision Table·ER 모델·State Chart(SADT와 동의어 아님). 시험용 비정형 묶음과 엄밀한 일반 분류는 구별</td></tr><tr><td>수학적 정형 표현 묶음</td><td>VDM·Z-스키마·Petri-Nets·CSP. 수학적 의미와 조건이 핵심</td></tr><tr><td>일반화 금지</td><td>FSM도 수학적으로 정형화할 수 있음. 그림 유무만으로 정형성 판정 금지</td></tr></tbody></table>
+<div class="box"><b>시험에는 이렇게 나와요</b>Z를 자연어 중심 명세라고 바꾸는 선지를 조심하세요. 비정형은 접근성이 좋지만 모호할 수 있고, 정형은 정확한 의미를 얻는 대신 전문 지식과 비용이 필요합니다. 정형 기술 검토의 “정형”이 명세 언어가 수학적 정형이라는 뜻도 아닙니다.</div>
+<p><b>→ 이 장면의 결과물:</b> REP-01이 들어간 요구사항 명세서. 다음에는 사용자 의도와 문서 품질을 함께 확인합니다.</p>
+<h2>6. 장면 6 — 맞는 약속인지 검사 (확인·검증)</h2><div class="point"><b>핵심 한 줄</b>의도에 맞는 요구인지와 문서가 규칙을 충족하는지를 함께 살핍니다.</div>
+<p>명세가 자세해졌어도 잘못된 약속을 정밀하게 적었을 수 있습니다. 요구사항 검증에서는 실제 필요를 반영했는지, 요구끼리 상충하지 않는지, 빠진 조건과 이해하기 어려운 표현이 없는지 살핍니다.</p>
+<h3>Validation과 Verification</h3>
+<div class="duo"><div><p><b>정의:</b> Validation은 의도한 사용 목적과 실제 필요에 맞는지를 묻고, Verification은 명세·규칙·표준을 충족했는지를 묻는 구별입니다. 고객에게 “야간에도 접수됐음을 아는가”를 확인하고, 문서에서는 REP-01의 측정 조건과 표준 필드를 점검합니다. 단순 번역어인 확인·검증의 순서보다 무엇과 비교하는 질문인지가 중요합니다.</p>
+<p>일관성은 “밤에도 즉시 일정 확정”과 “야간 일정 처리는 하지 않음” 같은 상충이 없는지 보는 것입니다. 완전성은 타임아웃·중복·장애 같은 필요한 조건이 빠지지 않았는지 보는 것입니다. 표준 적합성과 이해 가능성도 살펴야 담당자마다 다른 구현을 만드는 일을 막을 수 있습니다.</p></div><figure><svg viewBox="0 0 360 325" font-family="sans-serif" role="img" aria-label="REP-01의 두 검사">
+<rect width="360" height="325" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">REP-01의 두 검사</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f12)"/><path d="M180 199 L180 223" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f12)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">사용자 의도 질문</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">야간에도 수신 여부를 알 수 있나</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">문서 준수 질문</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">부하 · 비율 · 시간이 적혔나</text><rect x="24" y="225" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">추적 연결</text><text x="180" y="273" font-size="14" fill="#333" text-anchor="middle">요구 ID → 명세 → 검사 사례</text>
+</svg><figcaption>서로 다른 질문이므로 문서 형식 검사만 통과했다고 실제 필요까지 충족한 것은 아닙니다.</figcaption></figure></div>
+
+
+<table><thead><tr><th>점검 기준</th><th>야간 접수에서 확인할 내용</th></tr></thead><tbody><tr><td>필요 반영·이해 가능성</td><td>고객은 수신 확인과 일정 확정을 구별할 수 있는가</td></tr><tr><td>일관성·완전성</td><td>야간 규칙끼리 충돌하지 않으며 장애·재전송 조건이 있는가</td></tr><tr><td>표준 적합성·추적성</td><td>필수 필드와 요구 ID가 있으며 원천·검사 사례와 연결되는가</td></tr></tbody></table>
+<p>검토로 모든 문제를 반드시 발견한다고 보장할 수는 없습니다. 사용자와 개발자의 표현 차이, 많은 예외, 모호함과 변경이 계속 남을 수 있으므로 시나리오를 넓혀 반복 점검합니다.</p><p>결함은 문서를 고친 뒤 다시 점검하고 승인합니다. 승인본을 베이스라인으로 삼되 이후 변경 요청도 영향 분석·승인을 거쳐 반영할 수 있습니다. 변경 관리는 약속을 얼리는 냉동고가 아니라 바꾼 이유와 영향을 잃지 않는 기록입니다.</p>
+<p><b>→ 이 장면의 결과물:</b> 점검표와 결함 후보. 다음에는 결함을 효율적으로 찾는 회의를 운영합니다.</p>
+<h2>7. 장면 7 — 검토 회의 운영 (FTR) <span class="tag">기출 14회</span></h2><div class="point"><b>핵심 한 줄</b>FTR은 산출물을 체계적으로 살펴 결함을 조기에 찾는 정적 검토입니다.</div>
+<p>점검 질문을 만들었으니 문서를 여러 시선으로 읽어 누락을 찾습니다. 정적 검토는 프로그램을 실행하지 않고 요구·설계·코드 등의 산출물을 살피는 활동입니다. 요구 검토 묶음 14회는 이 장의 전체 묶음 빈도이지 각 기법의 개별 횟수는 아닙니다.</p>
+<h3>동료 검토 (Peer Review)</h3>
+<p><b>정의:</b> 작성자가 산출물을 설명하고 동료·이해관계자가 듣고 질문하며 결함을 찾는 방식입니다. 이 책은 2~3명의 소수 동료 검토를 예로 들며, 이는 모든 종류의 리뷰에 적용할 고정 인원 규칙은 아닙니다. 소수 동료가 REP-01을 읽고 “수신은 됐지만 일정이 없으면 무엇을 표시하나요”라고 묻습니다. 작성자의 맥락을 빠르게 공유하지만 설명에 끌려 독립적인 점검을 놓치지 않도록 해야 합니다.</p>
+<h3>워크스루 (Walkthrough)</h3>
+<p><b>정의:</b> 자료를 사전 배포하고 시나리오를 따라가며 오류와 누락을 찾아 기록하는 비공식적 검토입니다. 작성자가 야간 접수 흐름을 설명하면 참가자는 응답 지연과 재전송을 수작업으로 추적합니다. 실제 서비스를 반드시 실행하는 동적 시험은 아니며, 비공식이라는 말이 사전 준비를 생략한다는 뜻은 아닙니다.</p>
+<h3>인스펙션 (Inspection)</h3>
+<div class="duo"><div><p><b>정의:</b> 정해진 역할과 절차에 따라 작성자 외 전문가·팀이 산출물을 검사하는 공식적 검토입니다. 진행자는 의제를 통제하고 기록자는 결함을 남기며 검토자는 준비한 기준으로 누락을 찾습니다. 추적과 후속 확인이 체계적인 대신 역할 배정과 준비 시간이 필요하여 워크스루와 이름만 다른 것은 아닙니다.</p></div><figure><svg viewBox="0 0 360 325" font-family="sans-serif" role="img" aria-label="같은 문서의 세 검토">
+<rect width="360" height="325" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">같은 문서의 세 검토</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f13)"/><path d="M180 199 L180 223" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f13)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">동료 검토</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">작성자 설명 · 동료의 질문</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">워크스루</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">사전 배포 · 시나리오 추적</text><rect x="24" y="225" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">인스펙션</text><text x="180" y="273" font-size="14" fill="#333" text-anchor="middle">공식 역할 · 절차 · 후속 확인</text>
+</svg><figcaption>모두 결함 발견을 돕지만 공식성과 진행 구조는 같지 않습니다.</figcaption></figure></div>
+
+
+<p>인스펙션의 계획은 대상·역할·일정을 정하고, 사전 교육은 목적과 방식에 대한 공통 이해를 만듭니다. 준비에서 각자 결함 후보를 찾아오면 회의에서는 이를 확인하고 기록합니다. 수정은 담당자가 결함을 고치는 단계이고 후속 조치는 수정 여부와 종료 조건을 확인하는 단계입니다.</p>
+<div class="steps" data-title="인스펙션 6단계 — 역할과 결함 상태">
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="1 계획">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">1 계획</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f14)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">진행자</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">대상·역할·일정 확정</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">REP-01: 미확인</text>
+</svg><figcaption>회의에서 발견한 결함이 수정과 확인을 거쳐 닫히는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="2 사전 교육">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">2 사전 교육</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f15)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">진행자</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">기준·절차 공유</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">REP-01: 점검 기준 준비</text>
+</svg><figcaption>회의에서 발견한 결함이 수정과 확인을 거쳐 닫히는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="3 준비">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">3 준비</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f16)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">검토자</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">개별 문서 검토</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">결함 후보: 장애 규칙 누락</text>
+</svg><figcaption>회의에서 발견한 결함이 수정과 확인을 거쳐 닫히는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="4 회의">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">4 회의</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f17)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">기록자</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">위치·발생 조건 기록</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">결함: 발견·등록</text>
+</svg><figcaption>회의에서 발견한 결함이 수정과 확인을 거쳐 닫히는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="5 수정">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">5 수정</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f18)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">작성자</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">장애 중 대기 표시 추가</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">결함: 수정 완료</text>
+</svg><figcaption>회의에서 발견한 결함이 수정과 확인을 거쳐 닫히는지 보세요.</figcaption></figure>
+
+</div>
+<div class="step">
+<figure><svg viewBox="0 0 360 235" font-family="sans-serif" role="img" aria-label="6 후속 조치">
+<rect width="360" height="235" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r12f19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="27" font-size="16" font-weight="700" fill="#333" text-anchor="middle">6 후속 조치</text><path d="M180 109 L180 133" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r12f19)"/><rect x="24" y="45" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">진행자</text><text x="180" y="93" font-size="14" fill="#333" text-anchor="middle">수정 결과 재확인</text><rect x="24" y="135" width="312" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결함 상태</text><text x="180" y="183" font-size="14" fill="#333" text-anchor="middle">결함: 확인 후 종료</text>
+</svg><figcaption>회의에서 발견한 결함이 수정과 확인을 거쳐 닫히는지 보세요.</figcaption></figure>
+
+</div>
+</div>
+<h3>FTR 운영 지침 — 집중과 기록</h3>
+<p><b>정의:</b> 제품의 결함을 찾는 것이 목적이지 작성자의 능력을 평가하는 자리가 아닙니다. 의제를 제한하고 논쟁·반박을 통제하며 문제의 위치와 발생 조건을 명확하게 표현해야 합니다. 결함 한 줄 찾으러 모였다가 새 프레임워크 투표까지 하면 검토 회의가 이사를 갔어요.</p>
+<p>회의에서 해결책·개선책을 길게 설계하는 일은 분리합니다. “중복 접수 시 처리 규칙 누락”을 기록하고 수정 담당과 후속 확인으로 넘기면 됩니다. 해결책 토론을 미룬다는 것은 수정을 하지 않는다는 뜻이 아니라, 결함 발견과 해결 설계를 나누어 제한된 시간을 지키자는 뜻입니다.</p>
+<h3>FTR 운영 지침 — 준비와 개선</h3>
+<p><b>정의:</b> 참가자 수를 제한하고 사전 준비를 요구하며, 검토에 필요한 자원과 일정을 확보합니다. 검토자를 훈련하고 미리 작성한 메모를 공유하면 같은 문서를 처음 읽는 시간에 회의를 다 쓰지 않습니다. 검토 과정과 결과 자체도 재검토하여 다음 회의의 결함 발견 능력을 개선합니다.</p>
+<table><thead><tr><th>지침</th><th>수리 접수 검토에서의 행동</th></tr></thead><tbody><tr><td>1 제품에 집중</td><td>작성자 평가 대신 REP-01의 누락을 찾음</td></tr><tr><td>2 의제 제한</td><td>수신 확인 요구에 회의 범위를 고정</td></tr><tr><td>3 논쟁·반박 제한</td><td>사람 간 승패가 아닌 문서 근거로 판단</td></tr><tr><td>4 문제 명확화</td><td>누락된 위치와 야간·중복 조건 기록</td></tr><tr><td>5 해결책 토론 분리</td><td>구현 대안 논의는 후속 작업으로 이관</td></tr><tr><td>6 인원 제한·사전 준비</td><td>필요 역할 중심으로 초대하고 개별 검토</td></tr><tr><td>7 자원·시간 배정</td><td>준비 시간과 회의 종료 시각 확보</td></tr><tr><td>8 검토자 훈련</td><td>체크리스트·결함 기록법 연습</td></tr><tr><td>9 사전 메모 공유</td><td>겹친 결함 후보와 쟁점 미리 확인</td></tr><tr><td>10 과정·결과 재검토</td><td>누락 원인과 수정 확인 누락을 돌아봄</td></tr></tbody></table>
+<details><summary>직접 진행 — 결함 발견 뒤 어떤 말을 할까요?</summary><p>“알림 장애에서 사용자가 보게 될 상태가 문서에 없습니다. 위치와 조건을 기록하고 수정 담당을 정하겠습니다.”는 발견과 기록에 집중합니다. “지금 모두 남아서 알림 프레임워크부터 새로 고릅시다”는 해결 설계와 의제 이탈입니다. 전자는 수정·후속 확인까지 연결해야 비로소 결함을 닫을 수 있습니다.</p></details>
+<div class="box"><b>시험에는 이렇게 나와요</b>워크스루와 인스펙션을 동의어로 보거나, 코드 인스펙션을 실행 기반 시험이라고 하는 선지가 함정입니다. FTR 지침의 구과정 기출은 오늘 /20 빈도에 합산하지 않습니다. 회의에서 해결책 논쟁을 제한해도 수정과 후속 조치는 생략할 수 없습니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 결함 목록·수정 기록·후속 확인. 이제 승인된 요구를 바탕으로 다음 R13에서 대상과 상세 연계를 설계합니다.</p>
+<h2>8. 장면을 다시 잇기</h2><div class="point"><b>핵심 한 줄</b>요구의 발견·정제·표현·점검은 서로 다른 산출물로 이어집니다.</div>
+<p>검토가 끝나면 오늘 만든 산출물들을 한 번에 연결해 봅니다. 구현할 내부 구조보다 먼저 무엇을 만족해야 하는지 합의했다는 점이 오늘의 중심입니다.</p>
+<table><thead><tr><th>장면</th><th>하는 일·시험 개념</th><th>결과물</th></tr></thead><tbody><tr><td>1 연결 약속</td><td>내·외부 경계와 7항목 합의</td><td>초기 인터페이스 요구 카드</td></tr><tr><td>2 종류·관리</td><td>요구 두 축 구별과 추적</td><td>번호 있는 요구 목록</td></tr><tr><td>3 도출</td><td>사람·문서에서 후보 발견</td><td>충돌 포함 후보 목록</td></tr><tr><td>4 분석</td><td>제약·타당성·범위 협의</td><td>정제한 요구와 분석 모델</td></tr><tr><td>5 명세</td><td>요구를 명확한 표현으로 기술</td><td>요구사항 명세서</td></tr><tr><td>6 확인·검증</td><td>의도와 문서 품질 점검</td><td>결함 후보·승인 기준</td></tr><tr><td>7 FTR</td><td>정적 검토·수정·후속 확인</td><td>결함과 조치 기록</td></tr></tbody></table>
+<table><thead><tr><th>헷갈리는 짝</th><th>가르는 질문</th></tr></thead><tbody><tr><td>도출 / 분석</td><td>필요를 찾는가, 충돌과 가능성을 조정하는가</td></tr><tr><td>분석 / 설계</td><td>원하는 결과와 제약인가, 구현 구조인가</td></tr><tr><td>기능 / 비기능</td><td>무엇을 하는가, 어떤 품질·제약을 지키는가</td></tr><tr><td>Validation / Verification</td><td>실제 의도에 맞나, 정해진 규칙을 충족하나</td></tr><tr><td>워크스루 / 인스펙션</td><td>비공식 추적인가, 공식 역할·절차 검사인가</td></tr></tbody></table>
+<div class="memo"><b>기억 단서</b>찾고(도출), 맞추고(분석), 적고(명세), 확인합니다. 관리의 요구 ID는 그 모든 장면을 함께 다닙니다.</div><div class="trap"><b>함정</b>그림이면 비정형, 승인하면 변경 금지, 비공식이면 준비 불필요 — 셋 모두 단정할 수 없습니다.</div>
+<p>관련 학습: <a href="2026-10-17-D015.html">D015 인터페이스</a> · <a href="2026-10-20-D018.html">D018 요구공학</a>. 다음 R13에서는 합의한 경계를 바탕으로 연계 대상 식별과 상세 설계를 이어갑니다.</p>
+<small>참고: 수제비 2027 정보처리기사 필기 1권 1-106~111(개념 확인), SWEBOK Software Requirements. 설명·사례·도식·문항은 새로 구성했습니다.</small>
+<h2>확인 문제 — 정답은 답안 제출 후</h2><ol class="quiz"><li>수리 접수 연계의 요구사항을 분석하는 회의다. 이 회의의 직접적인 산출물로 보기 가장 어려운 것은?<label class="opt"><input type="radio" name="R12-q1" value="1">① 정비사 야간 응답 가능 여부를 조사한 타당성 메모</label><label class="opt"><input type="radio" name="R12-q1" value="2">② 이번 달 인력·납기에 맞춰 합의한 연계 범위</label><label class="opt"><input type="radio" name="R12-q1" value="3">③ 접수와 일정 확정을 구분한 요구사항 정의</label><label class="opt"><input type="radio" name="R12-q1" value="4">④ 확정된 요구를 구현할 저장소 클래스의 내부 메서드 설계서.</label></li><li>접수번호 중복을 허용하지 않는 조건을 Z의 집합·논리 표기로 작성했다. 이 명세 접근을 가장 적절히 설명한 것은?<label class="opt"><input type="radio" name="R12-q2" value="1">① 자연어만 쓰므로 이해관계자 누구나 별도 학습 없이 읽는다</label><label class="opt"><input type="radio" name="R12-q2" value="2">② 수학적 의미를 통해 조건을 엄밀히 표현하지만 읽고 작성하는 학습 비용이 든다</label><label class="opt"><input type="radio" name="R12-q2" value="3">③ 그림이 없으므로 검증 가능한 요구로 다룰 수 없다</label><label class="opt"><input type="radio" name="R12-q2" value="4">④ 구현 소스코드를 실행해야만 요구의 뜻이 정해진다.</label></li><li>작성자가 수리 접수 시나리오를 차례로 설명하고 동료들이 예외 흐름을 따라가며 누락을 기록한다. 팀은 이를 비공식 워크스루로 운영한다. 옳은 판단은?<label class="opt"><input type="radio" name="R12-q3" value="1">① 인스펙션과 이름만 다를 뿐 공식성·절차가 완전히 같다</label><label class="opt"><input type="radio" name="R12-q3" value="2">② 실행 중인 서비스에서만 가능한 동적 성능 시험이다</label><label class="opt"><input type="radio" name="R12-q3" value="3">③ 인스펙션과 구별되는 검토이며 문서·설계·코드의 결함을 조기에 찾는 데 쓸 수 있다</label><label class="opt"><input type="radio" name="R12-q3" value="4">④ 검토가 끝나면 결함 수정과 후속 확인을 생략해야 한다.</label></li><li>정해진 30분 검토 중 ‘같은 접수번호를 두 번 받을 때 처리 규칙이 없다’는 결함이 발견됐다. 진행자의 가장 적절한 다음 행동은?<label class="opt"><input type="radio" name="R12-q4" value="1">① 누락 위치와 발생 조건을 기록하고 수정 담당·후속 확인으로 넘긴 뒤 예정 의제를 계속한다</label><label class="opt"><input type="radio" name="R12-q4" value="2">② 회의를 무기한 늘려 대체 미들웨어를 즉석 선정한다</label><label class="opt"><input type="radio" name="R12-q4" value="3">③ 결함을 쓴 사람의 능력을 평가하고 책임 논쟁을 시작한다</label><label class="opt"><input type="radio" name="R12-q4" value="4">④ 검토자가 많을수록 좋으므로 준비하지 않은 인원도 제한 없이 부른다.</label></li></ol><div class="answer-bar" data-id="R12" data-n="4"><code></code><button type="button">답안 복사</button></div><p><small>고른 뒤 <b>답안 복사</b> → 디스코드 공부 채널에 붙여넣기 하면 돼요.</small></p>
+<p>답장: 정처기 R12: 1)번호 2)번호 3)번호 4)번호</p>
+<p class="meta"><a href="2026-12-01-D057.html">← D057</a>  </p>
+<script>
+document.querySelectorAll('.answer-bar').forEach(bar=>{
+  const id=bar.dataset.id,n=+bar.dataset.n,out=bar.querySelector('code'),btn=bar.querySelector('button');
+  const text=()=>'정처기 '+id+': '+Array.from({length:n},(_,i)=>{const c=document.querySelector('input[name="'+id+'-q'+(i+1)+'"]:checked');return (i+1)+')'+(c?c.value:'?')}).join(' ');
+  document.querySelectorAll('input[name^="'+id+'-q"]').forEach(r=>r.addEventListener('change',()=>{out.textContent=text()}));
+  out.textContent=text();
+  btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
+});
+</script>
+
+
+<script>
+// 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
+document.querySelectorAll('.steps').forEach(box=>{
+  const st=[...box.querySelectorAll(':scope > .step')]; let i=0, timer=null;
+  const head=document.createElement('div'); head.className='steps-head';
+  head.innerHTML='<b>'+(box.dataset.title||'단계별로 보기')+'</b><span class="steps-dots"></span>';
+  const dots=head.querySelector('.steps-dots');
+  st.forEach((_,k)=>{const d=document.createElement('button');d.type='button';d.className='dot';d.onclick=()=>{stop();show(k)};dots.append(d)});
+  const bar=document.createElement('div'); bar.className='steps-bar';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b};
+  const prev=mk('◀ 이전',()=>{stop();show(i-1)}), next=mk('다음 ▶',()=>{stop();show(i+1)});
+  const play=mk('▶▶ 자동',()=>{ if(timer){stop();return} play.textContent='■ 멈춤'; if(i===st.length-1) show(0); timer=setInterval(()=>{ if(i>=st.length-1){stop();return} show(i+1) },2600)});
+  function stop(){ if(timer){clearInterval(timer);timer=null} play.textContent='▶▶ 자동' }
+  function show(k){ i=Math.max(0,Math.min(st.length-1,k)); st.forEach((s,n)=>s.classList.toggle('on',n===i));
+    [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i)); prev.disabled=i===0; next.disabled=i===st.length-1;
+    }
+  box.prepend(head); box.append(bar); show(0);
+});
+</script>
+<div id="tp-seed" hidden></div><script>
+// 예제 표 패널: 실습 DB 표 + 📌로 고정한 표를 옆(PC)·아래(폰) 패널에 띄운다. 스크롤해도 따라오고, 열림 상태는 페이지를 옮겨도 유지.
+(function(){
+const KEY='pin:'+location.pathname, seed=document.getElementById('tp-seed');
+const main=document.querySelector('main');
+const tables=[...main.querySelectorAll('table')].filter(t=>!t.closest('.sql-run,.tpanel,#tp-seed,.quiz,.answer-bar,nav'));
+const panel=document.createElement('aside');panel.className='tpanel';
+panel.innerHTML='<div class="tp-head"><b>📋 예제 표</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div><div class="tp-body"></div>';
+const bodyEl=panel.querySelector('.tp-body');
+const btn=document.createElement('button');btn.type='button';btn.className='tp-btn';btn.textContent='📋 예제 표';
+let pins=JSON.parse(localStorage[KEY]||'[]');
+function label(t){let e=t,cap='';for(let k=0;k<4&&e&&!cap;k++){e=e.previousElementSibling;if(e&&/^(H[2-4]|P|B)$/.test(e.tagName))cap=e.textContent.trim()}
+  const f=t.closest('figure');if(f&&f.querySelector('figcaption'))cap=f.querySelector('figcaption').textContent.trim();
+  return (cap||'표').slice(0,40)}
+function render(){
+  let h='';
+  if(seed&&seed.innerHTML.trim())h+='<div class="tp-sec">실습 DB(실행 상자가 쓰는 표)</div>'+seed.innerHTML;
+  const ps=pins.filter(i=>tables[i]);
+  h+='<div class="tp-sec">📌 고정한 표</div>'+(ps.length?ps.map(i=>'<div class="tp-item"><div class="tp-name">'+label(tables[i]).replace(/</g,'&lt;')+' <button type="button" class="tp-go" data-i="'+i+'">본문 위치</button> <button type="button" class="tp-un" data-i="'+i+'">빼기</button></div>'+tables[i].outerHTML+'</div>').join(''):'<p class="tp-empty">본문 표 오른쪽 위 📌를 누르면 여기에 꽂혀요.</p>');
+  bodyEl.innerHTML=h;
+  bodyEl.querySelectorAll('.tp-un').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
+  bodyEl.querySelectorAll('.tp-go').forEach(b=>b.onclick=()=>{tables[+b.dataset.i].scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<1100)open(false)});
+  tables.forEach((t,i)=>{const p=t.previousElementSibling;if(p&&p.classList.contains('tp-pin'))p.classList.toggle('on',pins.includes(i))})}
+function toggle(i){pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];localStorage[KEY]=JSON.stringify(pins);render();if(pins.includes(i))open(true)}
+function open(o){document.body.classList.toggle('tp-open',o);localStorage.tpOpen=o?1:0;btn.textContent=o?'📋 닫기':'📋 예제 표'}
+tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tp-pin';b.title='예제 표 패널에 고정';b.textContent='📌';b.onclick=()=>toggle(i);t.before(b)});
+panel.querySelector('.tp-x').onclick=()=>open(false);btn.onclick=()=>open(!document.body.classList.contains('tp-open'));
+document.body.append(panel,btn);render();open(localStorage.tpOpen==='1');
+})();
+</script>
+<footer>2027년 정기 기사 1회 정보처리기사 필기 준비 · 공식 범위: Q-Net 2027~2029 출제기준</footer>
+</main></body></html>
