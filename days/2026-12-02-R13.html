@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>R13 인터페이스 대상·상세 설계 — 연결할 시스템과 연결하는 기술</title>
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css?v=4c5c3c74"></head>
+<body><main>
+<nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
+<h1>R13 · 인터페이스 대상·상세 설계 — 연결할 시스템과 연결하는 기술</h1><div class="meta">2026-12-02 · A4 1과목 리뉴얼</div><style>
+.mermaid .hint{color:#555}
+@media(prefers-color-scheme:dark){.steps figure figcaption{color:#d4d4d8}}
+</style>
+<h1>인터페이스 대상·상세 설계 — 연결할 시스템과 연결하는 기술</h1>
+<p>공유 기기 K7에 고장코드 B02가 접수됐습니다. 접수번호 REP-204를 제휴 정비사에게 보내야 하지만, 상대는 다른 프로그램과 DB를 씁니다. R12에서 합의한 약속을 실제 연결 구조로 바꾸며, 책의 시스템 구성 → 인터페이스 대상 → 송수신 방식·기술 → 미들웨어 순서로 살펴봅니다. 읽기 약 30분입니다.</p>
+<ul><li>시스템 5요소와 방향별 송신·수신·중계를 구별합니다.</li><li>직접·간접 연계와 6가지 기술의 적용 위치를 설명합니다.</li><li>미들웨어의 투명성과 7유형을 사례에 적용합니다.</li><li>움직이는 RPC·MOM 모형에서 전송과 처리 완료를 구별합니다.</li></ul><div class="glance"><div><b>5</b>시스템 요소</div><div><b>6</b>연계 기술</div><div><b>7</b>미들웨어 유형</div></div><div class="box"><b>오늘 이야기의 흐름</b>대상 식별 → 연결 방식 → 구체 기술 → 공통 서비스 → 미들웨어 선택</div>
+<h2>0. 기본 전제와 용어 사전</h2><div class="point"><b>핵심 한 줄</b>시스템 경계를 먼저 그려야 무엇을 연결할지 정할 수 있습니다.</div>
+<p>앞 시간의 요구 약속은 그대로 두고, 오늘은 접수 서비스와 외부 정비사 시스템 사이의 연결을 설계합니다. 원천은 데이터가 생긴 곳, 목적지는 그 데이터를 받아 쓰는 곳입니다. 응답이 돌아올 때는 같은 두 시스템의 역할이 뒤바뀔 수 있습니다.</p>
+<p>프로토콜은 통신하는 양쪽이 지킬 절차와 규칙입니다. HTTPS로 JSON 문서를 보낸다면 HTTPS는 통신 규칙, JSON은 데이터 표현 형식입니다. 포트는 한 컴퓨터에서 통신을 받을 프로그램을 구분하는 번호이며, 여기서는 가상의 정비사 수신 포트를 8501로 정합니다.</p>
+<p>드라이버는 프로그램이 특정 DB 같은 자원의 기능을 쓰도록 연결하는 소프트웨어입니다. 어댑터는 시스템별 인터페이스 차이를 맞추는 연결 부품입니다. 정비사마다 고장코드를 다르게 쓰면 어댑터에서 B02를 상대 코드로 바꿀 수 있습니다.</p>
+<p>트랜잭션은 함께 완료되거나 취소되어야 하는 논리적 작업 단위입니다. 큐는 메시지를 넣고 꺼내 처리하도록 보관하는 통로입니다. 예약 취소와 배정 해제를 함께 다루는 문제는 트랜잭션, 정비사 앱이 복귀할 때까지 의뢰를 기다리게 하는 문제는 큐와 연결됩니다.</p>
+<table><thead><tr><th>표현</th><th>뜻</th><th>이 사례에서 읽기</th></tr></thead><tbody><tr><td>1:1 / 1:N / N:M</td><td>양쪽 시스템 수의 관계. N·M은 여러 개라는 수 표기</td><td>접수 1곳과 정비사 N곳 / 여러 접수처와 여러 정비사</td></tr><tr><td>동기 / 비동기</td><td>작업 결과를 기다리는 흐름 / 결과 처리를 분리한 흐름</td><td>호출 결과를 기다림 / 의뢰 발행 뒤 다른 접수 처리</td></tr><tr><td>실시간 / 배치</td><td>이벤트에 신속히 대응 / 모아서 정한 시점에 처리</td><td>접수 직후 전달 / 야간 의뢰 일괄 전달</td></tr><tr><td>위치 투명성</td><td>자원이 실제 어디 있는지 호출 코드에서 불필요하게 의식하지 않게 함</td><td>서비스 이름으로 부르고 내부 서버 주소 변경은 연결 계층이 처리</td></tr></tbody></table>
+<figure><svg viewBox="0 0 360 414" font-family="sans-serif" role="img" aria-label="연결 설계의 개념 지도">
+<rect width="360" height="414" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">연결 설계의 개념 지도</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f1)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f1)"/><path d="M180 287 L180 315" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f1)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">대상 식별</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">시스템 5요소 · 송신/중계/수신</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">연결 설계</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">직접/간접 · 6가지 연계 기술</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">공통 서비스</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">미들웨어 · 위치 투명성</text><rect x="24" y="315" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="340" font-size="15" font-weight="700" fill="#333" text-anchor="middle">역할별 7유형</text><text x="180" y="362" font-size="14" fill="#333" text-anchor="middle">DB/RPC/MOM/TP/기존확장/ORB/WAS</text>
+</svg><figcaption>F1. 대상·통로를 정하고 공통 연결 책임을 분리합니다.</figcaption></figure>
+
+<h2>1. 장면 1 — 시스템을 다섯 요소로 나눈다</h2><div class="point"><b>핵심 한 줄</b>시스템은 공동 목표를 위해 구성 요소들이 상호작용하는 집합입니다.</div>
+<p>연결 대상부터 보려면 먼저 접수 시스템 자체가 어떤 일을 하는지 알아야 합니다. 목표는 고장 접수를 정비 가능한 의뢰로 만드는 것입니다. 시스템 아키텍처는 이런 구성과 관계를 바라보는 구조적 관점이며, 여기서는 기본 기능 5요소로 출발합니다.</p>
+<h3>입력 — Input</h3>
+<p><b>정의:</b> 입력은 시스템에 처리할 데이터나 조건을 넣는 것입니다. 고객이 K7과 B02를 제출하면 접수 시스템이 이를 받아들입니다. 입력은 결과가 아니라 처리의 재료입니다.</p>
+<h3>처리 — Process</h3>
+<p><b>정의:</b> 처리는 입력에 규칙을 적용해 필요한 결과로 바꾸는 것입니다. B02를 배터리 점검 대상으로 분류하고 접수번호 REP-204를 부여합니다. 아무 변화 없이 그대로 화면에 보여 주는 일과 구별해 봅니다.</p>
+<h3>출력 — Output</h3>
+<p><b>정의:</b> 출력은 처리 결과를 외부에 내보내는 것입니다. REP-204 의뢰서를 정비사에게 전달하는 것이 출력입니다. 한 시스템의 출력은 다른 시스템의 입력이 될 수 있습니다.</p>
+<h3>제어 — Control</h3>
+<p><b>정의:</b> 제어는 목표대로 작업이 진행되도록 과정을 감독하고 조정하는 것입니다. 필수 고장코드가 없으면 전송을 막고, 권한 없는 사용자의 요청을 차단합니다. 결과를 보고 나중에 개선하는 피드백과 달리 현재 작업의 기준을 적용합니다.</p>
+<h3>피드백 — Feedback</h3>
+<div class="duo"><div><p><b>정의:</b> 피드백은 나온 결과를 목표와 비교해 이후 입력이나 처리를 개선하는 되먹임입니다. 반려율이 높다는 결과를 보고 다음 접수부터 고장 사진 안내를 추가합니다. 접수 완료 알림을 한 번 보내는 것만으로는 이 개선 고리가 만들어지지 않습니다.</p>
+<p>결과를 내보내기만 하고 돌아보지 않으면 시스템도 같은 실수를 성실하게 반복해요. 제어는 오늘 접수를 규칙대로 진행시키고, 피드백은 결과에서 배워 다음 접수 규칙을 다듬는다고 구별하면 좋습니다.</p></div><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="5요소와 수리 접수">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">5요소와 수리 접수</text><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">입력 → 처리 → 출력</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">K7/B02 → 분류 → REP-204 의뢰</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">제어: 현재 과정 감독</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">필수값 · 권한 · 전송 조건 점검</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">피드백: 결과로 다음 동작 개선</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">반려율 관찰 → 사진 안내 추가</text>
+</svg><figcaption>F2. 첫 줄은 기본 흐름, 둘째 줄은 과정 제어, 셋째 줄은 출력 결과의 되먹임입니다.</figcaption></figure></div>
+
+
+<p><b>→ 이 장면의 결과물:</b> 5요소 지도. 이제 출력이 도착할 상대와 방향별 책임을 적습니다.</p>
+<h2>2. 장면 2 — 송신·수신·중계를 식별한다</h2><div class="point"><b>핵심 한 줄</b>송신·수신은 제품 이름이 아니라 특정 데이터 흐름에서 맡는 역할입니다.</div>
+<p>접수 시스템의 출력은 정비사 시스템의 입력이 됩니다. 인터페이스 시스템은 이런 서로 다른 시스템 사이의 데이터 교환을 가능하게 하는 구성입니다. 방향과 데이터 변환 책임을 빠뜨리면 양쪽 모두 전송은 끝났다고 주장하는 상황이 생깁니다.</p>
+<h3>송신 시스템</h3>
+<p><b>정의:</b> 송신 시스템은 원천 데이터를 연계할 형태로 생성하고 상대에게 보내는 시스템입니다. 접수 DB에서 REP-204·K7·B02를 뽑아 연계 테이블이나 파일, 메시지 레코드를 구성하고 송신합니다. DB에 원본이 있다는 사실과 실제 보낼 데이터를 만들었다는 사실은 다릅니다.</p>
+<p>전송 주기·대상·재시도 기준을 정해야 원천 데이터가 빠지거나 중복되지 않습니다. 같은 접수번호로 재시도할 때 두 번 등록되지 않도록 식별자를 유지합니다. 생성과 송신의 책임을 묶어 기억하되, 데이터를 반드시 파일로만 보내야 한다고 제한하지 않습니다.</p>
+<h3>수신 시스템</h3>
+<p><b>정의:</b> 수신 시스템은 받은 데이터를 자기 시스템에서 사용할 수 있게 변환·저장하고 애플리케이션에 제공하는 시스템입니다. 정비사 쪽은 REP-204를 외부접수번호로 보관하고 내부 작업번호 job_id=J81을 만듭니다. 필드명을 바꾸는 것뿐 아니라 허용 코드와 필수값을 검증해야 합니다.</p>
+<p>수신 성공은 네트워크로 바이트를 받았다는 뜻인지, 작업표 등록까지 끝났다는 뜻인지 합의해야 합니다. REP-204를 받았어도 코드 B02를 이해하지 못하면 업무 활용은 실패합니다. 변환은 수신 측에서도 수행하며 중계만의 독점 기능이 아닙니다.</p>
+<h3>중계 시스템</h3>
+<div class="duo"><div><p><b>정의:</b> 중계 시스템은 양끝 사이에서 전달·변환·감시 같은 공통 연계 기능을 제공하는 선택적 시스템입니다. REP-204 전달 상태를 모아 보고 정비사별 코드 변환 어댑터를 둘 수 있습니다. 보안 통제와 다중 플랫폼 대응을 한곳에서 관리하는 이점이 있습니다.</p>
+<p>중계를 두면 관리 지점이 생기는 대신 운영할 서버와 장애 지점도 늘어납니다. 중계 없이 직접 연결할 수도 있으므로 세 역할을 배웠다고 모든 그림에 중계를 강제로 넣지는 않습니다. 보내는 팀은 전송 완료, 받는 팀은 처음 듣는 이야기라면 중간 상태표가 필요해져요.</p></div><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="의뢰 방향의 책임">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">의뢰 방향의 책임</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f3)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f3)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">송신: 접수 서비스</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">REP-204 · K7 · B02 연계 레코드</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">선택적 중계</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">전달 상태 감시 · 코드 변환</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">수신: 정비사 시스템</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">외부번호 REP-204 → job_id J81</text>
+</svg><figcaption>F3. 의뢰는 아래로, 접수 확인 응답은 반대로 흐릅니다. 응답에서는 정비사가 송신 역할입니다.</figcaption></figure></div>
+
+
+<p>정비사가 J81 등록 결과를 돌려줄 때는 정비사가 송신, 접수 서비스가 수신입니다. 대상 목록에는 시스템 이름뿐 아니라 방향·데이터·역할을 함께 적습니다. 요청과 응답의 주체를 고정된 별명으로 외우면 역방향에서 틀리기 쉽습니다.</p>
+<p><b>→ 이 장면의 결과물:</b> 의뢰·응답 방향별 대상 목록. 다음은 양끝을 바로 연결할지 공통 엔진을 경유할지 결정합니다.</p>
+<h2>3. 장면 3 — 직접·간접 연계를 고른다</h2><div class="point"><b>핵심 한 줄</b>직접·간접은 중간 연계 솔루션의 유무를 묻는 구조 축입니다.</div>
+<p>대상을 찾았으므로 연결 경로를 정할 수 있습니다. 정비사 한 곳과 빠르게 연결할 때와 서로 다른 정비사 수십 곳을 계속 추가할 때는 관리 비용이 달라집니다. 두 방식의 장단점을 처리 경로와 변경 영향에서 이해해 봅니다.</p>
+<h3>직접 연계</h3>
+<p><b>정의:</b> 직접 연계는 별도의 연계 서버나 솔루션을 두지 않고 송신·수신 시스템이 연결하는 방식입니다. 접수 서비스가 정비사의 HTTPS API를 바로 부르는 경우가 예입니다. 중간 처리 단계가 적어 구현이 단순하고 초기 개발 기간·비용을 줄이기 쉽습니다.</p>
+<p>대신 상대 API 필드가 바뀌면 호출 코드를 고쳐야 하므로 결합도가 높아질 수 있습니다. 암복호화·업무 오류 처리 같은 로직을 인터페이스마다 구현하면 중복이 생깁니다. 연계 현황도 개별 로그에 흩어져 전사 통합 관리가 어려워집니다.</p>
+<h3>간접 연계</h3>
+<div class="duo"><div><p><b>정의:</b> 간접 연계는 연계 솔루션의 엔진·어댑터나 중계 서버를 거쳐 양끝을 연결하는 방식입니다. 접수 서비스는 공통 형식으로 보내고 정비사별 어댑터가 상대 형식으로 바꿉니다. 서로 다른 네트워크·프로토콜 환경을 통합하고 상태를 모아 감시하기 좋습니다.</p>
+<p>상대 변경을 어댑터에서 흡수하면 접수 업무 코드의 변경 범위를 줄일 수 있습니다. 반면 구조와 절차가 복잡해지고 개발·통합 테스트가 길어질 수 있습니다. 중계 자원과 전달 단계의 비용도 생기므로 유연성을 공짜로 얻는 것은 아닙니다.</p>
+<p>중계 서버는 통로를 정리해 주지만 출근길 신호등처럼 지나가는 시간까지 없애 주지는 않아요. 교재의 직접=빠름, 간접=처리 부담이라는 비교는 일반적인 경향입니다. 실제 응답 시간은 네트워크·부하·캐시·구현에 따라 달라지므로 절대 보장으로 읽지 않습니다.</p></div><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="경로와 처리 시점은 별개">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">경로와 처리 시점은 별개</text><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">직접: 접수 → 정비사 API</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">단순한 경로 · 양끝 변경 결합</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">간접: 접수 → 엔진 → 어댑터</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">통합 감시 · 중간 운영 비용</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">각 경로에 별도로 결정</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">동기/비동기 · 실시간/배치</text>
+</svg><figcaption>F4. 중계가 있다는 것만으로 비동기나 야간 배치라고 결론 낼 수 없습니다.</figcaption></figure></div>
+
+
+<table><thead><tr><th>가르는 질문</th><th>선택 축</th><th>사례</th></tr></thead><tbody><tr><td>연계 솔루션을 경유하나?</td><td>직접 / 간접</td><td>공통 연계 엔진을 지나면 간접</td></tr><tr><td>결과를 기다리고 다음 일을 하나?</td><td>동기 / 비동기</td><td>중계 경유 요청도 동기로 결과를 기다릴 수 있음</td></tr><tr><td>건마다 처리하나 모아서 처리하나?</td><td>실시간 / 배치</td><td>직접 연결도 밤마다 파일을 보낼 수 있음</td></tr></tbody></table>
+<p><b>→ 이 장면의 결과물:</b> 경로·대기 방식·주기를 구분한 결정표. 이 결정 안에서 사용할 기술을 고릅니다.</p>
+<h2>4. 장면 4 — 연계 기술 여섯 가지를 배치한다</h2><div class="point"><b>핵심 한 줄</b>연계 기술은 같은 높이의 경쟁 제품 목록이 아니라 서로 다른 연결 지점의 도구입니다.</div>
+<p>방식과 주기를 정했으니 실제 통로를 열어야 합니다. DB끼리 자료를 볼지, 업무 API를 호출할지, 사람을 화면으로 보낼지에 따라 필요한 기술이 달라집니다. 하나의 설계에 DB 연결 풀과 JDBC가 함께 등장해도 모순이 아닙니다.</p>
+<h3>4.1 DB Link — DB에서 원격 DB 참조</h3>
+<p><b>정의:</b> DB 링크는 DB 안에 등록한 원격 DB 참조 객체를 이용해 다른 DB의 데이터를 읽거나 다루는 연결 기술입니다. 정비사 수신 DB가 접수 원천 DB를 조회하도록 링크를 만들 수 있습니다. DB 간 질의로 연결하므로 별도 파일 이동을 줄일 수 있습니다.</p>
+<p>예를 들어 Oracle 표기의 <code>SELECT request_id FROM repair_requests@repair_link</code>는 repair_link 너머 테이블을 참조합니다. 이는 Oracle용 설명 예이며 이 페이지에서 PostgreSQL 실행을 제공하는 쿼리가 아닙니다. 원격 스키마·권한·네트워크에 의존하므로 변경과 장애가 조회 업무에 전파될 수 있습니다.</p>
+<h3>4.2 DB Connection — 연결을 재사용한다</h3>
+<p><b>정의:</b> DB 연결은 애플리케이션이 DB와 세션을 맺어 질의하는 통로입니다. 책의 연계 방식에서는 수신 WAS에 송신 DB용 연결 풀을 만들고 연계 프로그램이 빌려 씁니다. 연결 풀은 미리 만든 연결들을 보관하고 반환받아 재사용하는 관리 장치입니다.</p>
+<p>정비사 WAS가 접수 DB에 연결할 때 매번 새 인증·접속을 하지 않으면 비용을 줄일 수 있습니다. 대신 풀 크기와 반환 누락을 관리해야 합니다. Data Source 이름은 프로그램이 쓸 연결 설정·풀을 찾는 식별자이지 원격 데이터 자체가 아닙니다.</p>
+<h3>4.3 API / Open API — 업무 계약으로 요청한다</h3>
+<p><b>정의:</b> API는 다른 프로그램이 기능을 요청할 수 있도록 정한 이름·입출력·사용 규칙의 인터페이스입니다. <code>createRepair(request_id, device, fault)</code>를 부르면 상대가 내부 DB 구조를 감추고 의뢰를 등록합니다. 필요한 정보는 API 이름, 입력 파라미터, 반환값과 실패 조건입니다.</p>
+<p>Open API는 외부 개발자 등이 사용하도록 공개한 API이며 인증·쿼터가 있을 수 있습니다. 공개라는 말이 무인증·무제한이라는 뜻은 아닙니다. 웹 서비스는 네트워크를 통해 기능을 제공하는 API 구현 문맥으로 이해할 수 있으며 API의 역할을 DB 읽기 전용으로 한정하지 않습니다.</p>
+<h3>4.4 JDBC — Java와 DB 사이의 표준 API</h3>
+<p><b>정의:</b> JDBC는 Java 프로그램이 DB에 연결해 질의·갱신하고 결과를 다루는 표준 API입니다. 실제 DB별 통신 차이는 드라이버가 맡습니다. 정비사 Java 앱은 접수 DB에 맞는 드라이버와 접속 URL, 계정 정보를 사용합니다.</p>
+<p>설정에는 DBMS 종류, 서버 주소·포트, 인스턴스나 DB 식별 정보가 필요합니다. 연결 방식에 따라 URL 표현은 다릅니다. JDBC를 통해 풀에서 연결을 빌릴 수도 있으므로 JDBC와 DB Connection은 상호 배타적인 선택지가 아닙니다. API가 같아도 DB별 SQL 차이가 전부 사라지는 것은 아닙니다.</p>
+<h3>4.5 Hyperlink — 화면이나 자원으로 이동한다</h3>
+<p><b>정의:</b> 하이퍼링크는 주소를 참조해 다른 화면이나 자원으로 이동하게 하는 연결입니다. <code>&lt;a href="https://partner.example/repair"&gt;정비 접수&lt;/a&gt;</code>를 누르면 정비사 화면을 엽니다. 사람이 이어서 업무를 수행하는 단순 화면 연계에 쓸 수 있습니다.</p>
+<p>주소를 눌러 정비사 화면에 도착했다고 접수 데이터까지 이사 온 건 아니에요. 화면 이동만으로 REP-204가 상대 DB에 등록됐다고 보장하지 않습니다. 데이터 전달이나 로그인 연동은 별도 설계가 필요하므로 API 호출과 구별합니다.</p>
+<h3>4.6 Socket — 포트로 통신한다</h3>
+<div class="duo"><div><p><b>정의:</b> 소켓은 프로그램이 네트워크로 데이터를 주고받는 통신 끝점입니다. TCP 서버는 주소·포트에 바인딩하고 연결을 기다리며 클라이언트가 그곳에 접속합니다. 예를 들어 정비사 프로그램이 8501번 포트에서 REP-204 데이터를 받게 할 수 있습니다.</p>
+<p>저수준 통신을 세밀하게 제어할 수 있지만 메시지 형식·경계·인증·암호화·재접속 규칙을 설계해야 합니다. TCP는 바이트 스트림이므로 한 번 보냈다고 수신 함수 한 번에 같은 덩어리가 도착하는 것은 아닙니다. API라는 업무 계약과 소켓이라는 전송 끝점을 같은 분류 수준으로 혼동하지 않습니다.</p></div><figure><svg viewBox="0 0 360 414" font-family="sans-serif" role="img" aria-label="6기술의 연결 위치">
+<rect width="360" height="414" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">6기술의 연결 위치</text><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">DB ↔ DB</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">DB Link: 원격 테이블 참조</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">WAS/Java ↔ DB</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">DB Connection 풀 · JDBC API</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">앱 ↔ 업무 서비스</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">API/Open API: 기능·입출력 계약</text><rect x="24" y="315" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="340" font-size="15" font-weight="700" fill="#333" text-anchor="middle">사람의 화면 / 통신 끝점</text><text x="180" y="362" font-size="14" fill="#333" text-anchor="middle">Hyperlink: 이동 / Socket: 바이트</text>
+</svg><figcaption>F5. DB 연결 풀은 JDBC와 함께 쓸 수 있습니다. 화면 이동은 데이터 등록 보장이 아닙니다.</figcaption></figure></div>
+
+
+<table><thead><tr><th>기술</th><th>설계에서 적을 정보</th><th>대표 대가</th></tr></thead><tbody><tr><td>DB Link</td><td>원격 DB·링크명·권한·참조 테이블</td><td>원격 스키마와 가용성에 의존</td></tr><tr><td>DB Connection</td><td>Data Source·풀 크기·반환 규칙</td><td>연결 고갈과 접근 권한 관리</td></tr><tr><td>API/Open API</td><td>기능명·입출력·인증·오류 규약</td><td>버전과 계약 호환성 유지</td></tr><tr><td>JDBC</td><td>드라이버·DBMS·주소/포트·DB 식별자</td><td>DB별 SQL과 설정 차이 확인</td></tr><tr><td>Hyperlink</td><td>href 목적지·화면 접근 정책</td><td>자동 데이터 전달은 별도</td></tr><tr><td>Socket</td><td>주소·포트·전송 규칙·메시지 경계</td><td>통신 오류·보안 구현 부담</td></tr></tbody></table>
+<p><b>→ 이 장면의 결과물:</b> 연결 지점과 설정을 적은 연계 설계 카드. 이 중 여러 연결이 반복해서 요구하는 일을 공통 서비스로 묶습니다.</p>
+<h2>5. 장면 5 — 미들웨어에 공통 책임을 맡긴다 <span class="tag">기출 18회</span></h2><div class="point"><b>핵심 한 줄</b>미들웨어는 이기종 환경의 차이를 매개하고 재사용 서비스를 제공하는 소프트웨어입니다.</div>
+<p>기술을 골라도 정비사마다 운영체제·DB·프로토콜이 다르면 업무 코드가 연결 세부사항으로 커집니다. 미들웨어는 애플리케이션 사이 또는 앱과 OS·DB 같은 기반 사이에서 통신과 공통 처리를 돕습니다. 사용자 화면과 애플리케이션 사이에만 놓이는 것이 아닙니다.</p>
+<h3>위치 투명성 — 어디 있는지는 연결 계층이 맡는다</h3>
+<p><b>정의:</b> 위치 투명성은 분산된 기능이나 자원의 물리적 위치를 사용 측에서 불필요하게 의식하지 않고 이용하게 하는 성질입니다. 접수 코드는 정비 서비스 이름으로 호출하고, 연결 계층이 실제 서버 주소를 찾습니다. 주소 변경 때 업무 코드를 덜 고칠 수 있는 이유입니다.</p>
+<p>투명성은 내부 구현의 모든 세부를 호출자가 직접 작성하지 않아도 된다는 뜻입니다. 운영자가 로그를 볼 수 없어야 한다거나 네트워크 실패가 사라진다는 뜻은 아닙니다. 호출 계약은 알아야 하고, 실제 무중단 전환 여부는 별도의 복제·라우팅·장애 대응에 달려 있습니다.</p>
+<h3>연결 형태 — 1:1·1:N·N:M</h3>
+<div class="duo"><div><p><b>정의:</b> 연결 형태는 통신 관계에 참여하는 양쪽 시스템 수의 관계입니다. 접수처 하나와 정비사 하나는 1:1, 접수처 하나와 여러 정비사는 1:N입니다. 여러 대여 서비스가 여러 정비사와 연계하면 N:M입니다.</p>
+<p>1:N을 메시지 한 개가 반드시 N번 복제된다는 뜻으로 읽지 않습니다. 오늘 요청 한 건은 담당 정비사 한 곳으로만 라우팅할 수도 있습니다. 관계 수와 메시지 전달 정책은 다른 결정입니다.</p></div><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="같은 이름, 바뀐 배치">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">같은 이름, 바뀐 배치</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f6)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f6)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">접수 코드: repair-service 호출</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">업무 계약은 유지</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">미들웨어: 이름 → 실제 주소</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">서버 A에서 서버 B로 변경</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">연결 관계는 별도 설계</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">1:1 / 1:N / N:M</text>
+</svg><figcaption>F6. 투명성은 위치 의존을 줄이는 성질이며 관측을 가리는 커튼이 아닙니다.</figcaption></figure></div>
+
+
+<div class="box"><b>시험에는 이렇게 나와요</b>이기종 통신·재사용 서비스·위치 투명성이 핵심입니다. 호출자가 내부 정보 교환 구현을 모두 알아야 한다는 주장이나, 미들웨어 위치를 화면과 앱 사이로만 제한하는 주장을 가려냅니다. 18회는 미들웨어 유형을 포함한 묶음 빈도이며 각 유형이 각각 18회 나온 뜻은 아닙니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 공통 연결 책임 목록. 이제 같은 미들웨어라는 이름 아래에서도 주된 책임이 어떻게 다른지 봅니다.</p>
+<h2>6. 장면 6 — 역할별 미들웨어 7유형을 고른다</h2><div class="point"><b>핵심 한 줄</b>프로시저·메시지·트랜잭션·객체·실행 환경 중 무엇을 맡기는지로 구별합니다.</div>
+<p>공통 서비스를 도입하기로 했다고 아무 제품이나 고를 수는 없습니다. 같은 수리 접수 사례에서도 DB 접근, 원격 기능 호출, 지연 수신은 서로 다른 문제입니다. 책의 일곱 유형 순서대로 필요와 동작을 붙여 봅니다.</p>
+<h3>6.1 DB 미들웨어</h3>
+<p><b>정의:</b> DB 미들웨어는 애플리케이션과 DB 사이의 통신·접근을 원활하게 하는 소프트웨어 계층입니다. 정비사 앱의 접수 조회를 DB 접속 계층이 받아 DB별 통신을 매개합니다. 업무 코드가 DB 통신 절차를 매번 직접 구현하지 않도록 돕습니다.</p>
+<p>DBMS 업체의 접속 도구나 접근 계층이 예가 됩니다. JDBC는 이 계층을 사용할 수 있는 Java 표준 API이며 그 자체를 특정 업체의 완성 제품과 동일시하지 않습니다. 접근은 쉬워져도 계정 권한·연결 고갈·질의 성능은 관리해야 합니다.</p>
+<p>ODBC(Open Database Connectivity)도 DB 접근을 위한 표준 인터페이스입니다. 정비 DB에 맞는 ODBC 드라이버를 통해 조회할 수 있다는 점에서 DB 접근 계층의 사례가 됩니다. ROM 같은 비휘발성 메모리에 저장된 장치 제어 코드는 펌웨어라고 하며, 이기종 앱 통신을 매개하는 미들웨어와 구별합니다.</p>
+<h3>6.2 RPC — Remote Procedure Call</h3>
+<p><b>정의:</b> RPC는 다른 컴퓨터의 프로시저를 로컬 함수처럼 호출하게 하는 원격 프로시저 호출 방식입니다. 접수 앱의 <code>canRepair("K7")</code>가 정비사 서버에서 실행된다는 점이 핵심입니다. 호출 형식이 간단해져도 실제 실행 위치는 원격입니다.</p>
+<p>stub은 호출 측의 대리 코드입니다. 인자를 전송 가능한 형식으로 직렬화하고 통신 계층에 넘기며, 결과를 다시 호출 형태로 돌려줍니다. 서버는 요청을 해석해 실제 기능을 실행합니다.</p>
+<p>장점은 통신 코드를 감추고 기능 호출에 집중하는 것입니다. 대가는 지연·타임아웃·부분 실패를 처리해야 한다는 점입니다. 타임아웃은 서버가 실행하지 않았다는 증거가 아니므로 중복 의뢰 위험 없이 재시도하도록 설계해야 합니다. 현대 RPC에는 비동기 API도 있어 RPC를 언제나 동기로 단정하지 않습니다.</p>
+<p>로컬 함수처럼 생겼어도 호출 너머에는 네트워크의 사정이 있어요. 아래 모형은 정상 응답과 지연 실패의 갈림길까지 추적합니다. 단계마다 데이터가 어디에 있고 호출자가 무엇을 알고 있는지 보세요.</p>
+<div class="steps" data-title="RPC: 호출에서 결과 판단까지">
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="1. 로컬처럼 호출">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">1. 로컬처럼 호출</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f7)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f7)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">접수 앱</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">canRepair(K7)</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">네트워크</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">아직 전송 전</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">정비사</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">미실행</text>
+</svg><figcaption>호출자는 K7 정비 가능 여부를 요청합니다.</figcaption></figure>
+<p class="cap">호출자는 K7 정비 가능 여부를 요청합니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="2. stub 직렬화">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">2. stub 직렬화</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f8)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f8)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">접수 앱</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">결과 대기</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">네트워크</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">method=canRepair, arg=K7</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">정비사</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">요청 도착 대기</text>
+</svg><figcaption>대리 코드가 인자를 전송 데이터로 바꿉니다.</figcaption></figure>
+<p class="cap">대리 코드가 인자를 전송 데이터로 바꿉니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="3. 원격 실행">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">3. 원격 실행</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f9)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f9)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">접수 앱</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">계속 대기</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">네트워크</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">요청 도착</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">정비사</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">K7 정비 가능 판정 실행</text>
+</svg><figcaption>실제 프로시저는 정비사 서버에서 실행됩니다.</figcaption></figure>
+<p class="cap">실제 프로시저는 정비사 서버에서 실행됩니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="4. 응답 또는 타임아웃">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">4. 응답 또는 타임아웃</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f10)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f10)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">접수 앱</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">응답 수신 또는 대기 만료</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">네트워크</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">응답 전달/지연 가능</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">정비사</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">실행됐어도 응답 유실 가능</text>
+</svg><figcaption>대기 만료만 보고 미실행이라고 단정하지 않습니다.</figcaption></figure>
+<p class="cap">대기 만료만 보고 미실행이라고 단정하지 않습니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="5. 호출자 판단">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">5. 호출자 판단</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f11)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f11)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">접수 앱</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">정상값 사용/실패 정책 적용</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">네트워크</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">응답 수신 여부 확인</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">정비사</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">재호출 중복 가능성 고려</text>
+</svg><figcaption>결과와 통신 실패를 나누어 처리합니다.</figcaption></figure>
+<p class="cap">결과와 통신 실패를 나누어 처리합니다.</p></div>
+</div>
+<h3>6.3 MOM — Message-Oriented Middleware</h3>
+<p><b>정의:</b> MOM은 메시지를 매개로 송신과 수신의 처리 시점을 분리하는 메시지 지향 미들웨어입니다. 생산자는 REP-204 접수 이벤트를 발행하고, 큐는 메시지를 보관하며, 소비자인 정비사 앱이 꺼내 처리합니다. 비동기 전달을 통해 상대의 처리 지연과 송신 업무를 분리할 수 있습니다.</p>
+<p>메시지를 받아 여러 DB의 상태를 맞추는 데이터 동기화에도 사용합니다. 전달 방식이 비동기라는 것과 목표가 데이터 동기화라는 것은 다른 차원의 말이라 모순되지 않습니다. 서로의 데이터가 항상 같은 순간에 같다는 뜻도 아닙니다.</p>
+<p>정비사 앱이 잠시 중단돼도 보관 설정이 된 큐는 복귀 후 전달할 수 있습니다. 다만 영속 저장·보존 기간·승인 및 재전달 정책을 설정해야 하며 모든 메시지가 자동으로 정확히 한 번 처리되는 것은 아닙니다. 전송 성공, 큐 저장, 정비 업무 완료는 서로 다른 상태입니다.</p>
+<div class="steps" data-title="MOM: 발행과 업무 완료는 별개">
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="1. 발행">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">1. 발행</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f12)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f12)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">생산자</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">REP-204 발행 중</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">큐</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">0건</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">소비자</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">일시 중지</text>
+</svg><figcaption>보관과 승인 정책이 설정된 교육용 큐 모형입니다.</figcaption></figure>
+<p class="cap">보관과 승인 정책이 설정된 교육용 큐 모형입니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="2. 큐 보관">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">2. 큐 보관</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f13)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f13)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">생산자</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">보관 응답 수신</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">큐</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">1건: REP-204</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">소비자</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">일시 중지</text>
+</svg><figcaption>큐 저장은 정비사 처리 완료가 아닙니다.</figcaption></figure>
+<p class="cap">큐 저장은 정비사 처리 완료가 아닙니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="3. 다음 접수">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">3. 다음 접수</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f14)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f14)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">생산자</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">다른 접수 처리</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">큐</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">1건: REP-204 유지</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">소비자</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">여전히 일시 중지</text>
+</svg><figcaption>송신자와 수신자의 시간적 결합이 줄어듭니다.</figcaption></figure>
+<p class="cap">송신자와 수신자의 시간적 결합이 줄어듭니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="4. 수신자 복귀">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">4. 수신자 복귀</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f15)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f15)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">생산자</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">다른 업무 계속</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">큐</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">전달 중: REP-204</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">소비자</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">수신 후 작업표 등록</text>
+</svg><figcaption>메시지를 받는 것과 업무 처리는 구분합니다.</figcaption></figure>
+<p class="cap">메시지를 받는 것과 업무 처리는 구분합니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="5. 처리 확인">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">5. 처리 확인</text><path d="M180 107 L180 135" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f16)"/><path d="M180 197 L180 225" stroke="#555" stroke-width="2" fill="none" marker-end="url(#r13f16)"/><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">생산자</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">완료 이벤트 별도 확인 가능</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">큐</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">승인 후 대기 0건</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">소비자</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">J81 등록, 처리 승인</text>
+</svg><figcaption>처리 후 승인하는 설정입니다. 실패 재전달에 대비해 접수번호로 중복을 막습니다.</figcaption></figure>
+<p class="cap">처리 후 승인하는 설정입니다. 실패 재전달에 대비해 접수번호로 중복을 막습니다.</p></div>
+</div>
+<div class="box" id="r13-lab"><b>직접 해 보기 — 수신자를 멈추면?</b><p>먼저 예상하세요. 전송 표시가 나면 정비 작업도 끝났을까요? 확인 문제와 다른 LAB-701 의뢰를 씁니다. 실제 네트워크가 아닌 결정적 교육 모형이며, 큐 보관은 켜져 있습니다.</p><label><input type="checkbox" id="r13-paused" checked> 정비사 일시 중지</label> <button type="button" id="r13-send">의뢰 보내기</button> <button type="button" id="r13-tick">수신자 처리 진행</button> <button type="button" id="r13-reset">초기화</button><table><thead><tr><th>통로</th><th>송신자 상태</th><th>큐 / 업무 완료</th></tr></thead><tbody><tr><td>동기 호출</td><td id="r13-sync">대기 전</td><td id="r13-syncdone">없음 / 0건</td></tr><tr><td>메시지 큐</td><td id="r13-async">발행 전</td><td id="r13-queued">0건 / 0건</td></tr></tbody></table><p>보내기 → 일시 중지 해제 → 처리 진행 순서로 눌러 보세요. 수신자를 켜기 전에는 큐에 저장되어도 업무 완료는 0건입니다.</p></div>
+<script>(function(){let sent=false,done=false,q=0;const el=id=>document.getElementById('r13-'+id);function draw(){el('sync').textContent=!sent?'대기 전':done?'결과 수신':'결과 대기';el('syncdone').textContent='없음 / '+(done?1:0)+'건';el('async').textContent=sent?'보관 확인 후 다른 작업':'발행 전';el('queued').textContent=q+'건 / '+(done?1:0)+'건';}el('send').onclick=()=>{if(sent)return;sent=true;q=1;draw();};el('tick').onclick=()=>{if(sent&&!el('paused').checked){done=true;q=0;}draw();};el('reset').onclick=()=>{sent=false;done=false;q=0;el('paused').checked=true;draw();};draw();})();</script>
+<h3>6.4 TP-Monitor — 트랜잭션 처리 모니터</h3>
+<p><b>정의:</b> TP 모니터는 온라인 업무의 트랜잭션을 처리하고 상태를 감시하는 미들웨어입니다. 많은 사용자의 요청을 안정적으로 처리하고 분산된 자원에 걸친 작업을 조정하는 데 사용합니다. 단순히 CPU 사용률만 보여 주는 모니터가 아닙니다.</p>
+<p>예를 들어 수리 슬롯 예약과 정비사 배정 갱신을 하나의 작업으로 관리해야 합니다. 분산 트랜잭션 지원 기능과 자원 참여 설정이 갖춰진 환경이라면 전체 완료·취소를 조정할 수 있습니다. 모든 TP 제품을 설치하는 것만으로 임의의 외부 서비스까지 자동 원자성이 보장되는 것은 아닙니다.</p>
+<p>즉각적 결과가 필요한 다중 사용자 온라인 업무가 대표 문맥입니다. MOM이 메시지 전달의 시간 분리에 초점을 둔다면 TP는 트랜잭션 단위의 처리·관리를 봅니다. 실제 제품은 두 기능을 함께 가질 수 있으므로 주된 책임을 기준으로 구별합니다.</p>
+<h3>6.5 레거시웨어 — 기존 기반에 새 기능을 연결</h3>
+<p><b>정의:</b> 레거시웨어는 기존 애플리케이션이나 DB를 유지하면서 갱신된 기능을 덧붙여 통합할 때 사용하는 미들웨어입니다. 정비사의 오래된 작업 관리 프로그램을 그대로 두고 새 모바일 접수 기능을 연결하는 경우입니다. legacy는 기존에 축적되어 운영 중인 기반을 가리킵니다.</p>
+<p>기존 자산과 데이터를 활용하므로 전면 교체의 위험을 줄일 수 있습니다. 대신 오래된 데이터 구조·처리 제약을 이해하고 변환 계층을 관리해야 합니다. 낡았으니 모두 폐기한다는 선택과는 반대입니다. 기존 시스템의 사정을 번역해 주는 역할이지, 생년월일을 새로 발급해 주지는 않아요.</p>
+<h3>6.6 ORB — Object Request Broker</h3>
+<div class="duo"><div><p><b>정의:</b> ORB는 분산된 객체 사이의 요청을 중개하는 객체 기반 미들웨어입니다. CORBA는 이기종 환경에서 객체가 상호운용하도록 정한 표준이며 ORB는 그 객체 요청을 연결합니다. 접수 객체가 원격 정비 객체의 메서드를 요청하는 식입니다.</p>
+<p>객체 참조로 대상을 식별하고 인터페이스에 따라 요청·결과를 주고받으므로 구현 언어와 배치 위치의 차이를 줄일 수 있습니다. 대신 객체 인터페이스와 표준 지원 환경을 맞춰야 합니다. RPC도 원격 호출 추상화지만 시험에서는 프로시저 호출이라는 설명과 CORBA 기반 객체 요청 중개라는 설명을 가르는 것이 중요합니다.</p></div><figure class="mermaid"><img src="../assets/06649bdf4eaff59c.png" alt="도식" loading="lazy" style="width:402px"><figcaption class="hint">↔ 그림이 넓어요. 옆으로 밀어서 보세요</figcaption></figure></div>
+<p class="cap">F8. CORBA 객체 참조를 바탕으로 ORB가 요청을 중개합니다. 생명선의 세로 방향은 시간 흐름입니다.</p>
+<h3>6.7 WAS — Web Application Server</h3>
+<div class="duo"><div><p><b>정의:</b> WAS는 서버에서 웹 애플리케이션을 실행할 환경을 제공하는 미들웨어입니다. 접수 API의 업무 코드를 실행하고 세션·트랜잭션 관리 및 다른 시스템과의 연동을 지원합니다. HTTP 세션은 여러 요청을 같은 사용자 맥락으로 이어 주는 상태 관리입니다.</p>
+<p>접수 요청을 받아 권한을 확인하고 DB에 REP-204를 등록하는 업무가 대표 사례입니다. 제품이 제공하는 기능 범위에 따라 안정적인 트랜잭션 처리와 컴포넌트 실행을 지원합니다. 앱 실행 환경을 공통으로 얻는 대신 배포 설정·스레드·연결 자원을 관리해야 합니다.</p>
+<p>웹서버는 정적 파일 제공과 역방향 프록시 같은 역할이 대표적이고 WAS는 업무 애플리케이션 실행 책임이 중심입니다. 웹서버가 정적 파일만 다루거나 WAS는 정적 파일을 못 준다고 절대화하지 않습니다. Tomcat은 Servlet 컨테이너의 예이며 모든 Jakarta EE 기능을 내장한 서버와 동일시하지 않습니다.</p>
+<p>WebLogic과 WebSphere는 기업용 WAS 제품의 예입니다. EJB(Enterprise JavaBeans)는 서버의 업무 컴포넌트를 실행·관리하는 Java 기업용 기술이며, 이를 지원하는 WAS에서 예약·배정 코드를 운영할 수 있습니다. 정적 파일을 보내는 기능의 유무가 아니라 동적 업무 컴포넌트를 실행하는 주된 책임을 봅니다.</p></div><figure><svg viewBox="0 0 360 414" font-family="sans-serif" role="img" aria-label="7유형: 맡기는 책임">
+<rect width="360" height="414" rx="12" fill="#f7f7f4"/>
+<defs><marker id="r13f17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">7유형: 맡기는 책임</text><rect x="24" y="45" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">데이터 접근 / 원격 기능</text><text x="180" y="92" font-size="14" fill="#333" text-anchor="middle">DB 미들웨어 / RPC</text><rect x="24" y="135" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="160" font-size="15" font-weight="700" fill="#333" text-anchor="middle">메시지 / 온라인 트랜잭션</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">MOM / TP-Monitor</text><rect x="24" y="225" width="312" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="250" font-size="15" font-weight="700" fill="#333" text-anchor="middle">기존 기반 확장 / 객체 중개</text><text x="180" y="272" font-size="14" fill="#333" text-anchor="middle">레거시웨어 / ORB</text><rect x="24" y="315" width="312" height="62" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="340" font-size="15" font-weight="700" fill="#333" text-anchor="middle">웹 앱 실행 환경</text><text x="180" y="362" font-size="14" fill="#333" text-anchor="middle">WAS</text>
+</svg><figcaption>F7. 유형 이름보다 주된 책임을 먼저 떠올립니다.</figcaption></figure></div>
+
+
+<div class="box"><b>시험에는 이렇게 나와요</b>비동기 메시지 전달은 MOM, 온라인 트랜잭션 처리·감시는 TP, 원격 프로시저 호출은 RPC, CORBA 객체 요청은 ORB입니다. WAS를 JVM 그 자체나 정적 파일 전용 서버로 바꾸는 선지를 경계하세요.</div>
+<p><b>→ 이 장면의 결과물:</b> 문제의 책임에 맞춘 미들웨어 후보. 마지막으로 전체 설계를 한 장에 묶습니다.</p>
+<p>인터페이스 명세서는 양쪽이 교환할 데이터와 호출 규칙을 구현·시험 가능하게 적은 문서입니다. REP-204의 필드 형식, 성공 응답의 의미, 중복 처리 규칙을 함께 적어야 오늘 고른 통로 위에서 같은 약속을 지킬 수 있습니다. 상세 명세 작성은 앞선 요구 약속과 후속 구현을 잇는 별도 작업입니다.</p>
+<h2>7. 전체 연결을 다시 꿰기</h2><div class="point"><b>핵심 한 줄</b>대상·경로·기술·공통 서비스는 서로 연결되지만 같은 질문은 아닙니다.</div>
+<p>일곱 유형을 봤으니 처음의 REP-204로 돌아옵니다. 송신 역할을 정하고 경로를 고른 뒤, 연결 지점의 기술과 공통 서비스의 책임을 나누어야 합니다. 네 단계를 한 단어로 덮으면 설계 이유가 사라집니다.</p>
+<table><thead><tr><th>장면</th><th>하는 일 · 시험 개념</th><th>결과물</th></tr></thead><tbody><tr><td>1</td><td>입력·처리·출력·제어·피드백으로 시스템 분석</td><td>고장 접수의 5요소 지도</td></tr><tr><td>2</td><td>송신·선택적 중계·수신 식별</td><td>방향별 시스템과 데이터 목록</td></tr><tr><td>3</td><td>직접/간접, 동기/비동기, 실시간/배치 구분</td><td>구조·대기·주기 결정표</td></tr><tr><td>4</td><td>연계 6기술의 적용 위치 구분</td><td>연결 설정과 계약 카드</td></tr><tr><td>5~6</td><td>공통 책임·투명성·7유형 구별</td><td>미들웨어 선택 근거</td></tr></tbody></table>
+<p>한 장 요약 — 같은 원격 연결처럼 보여도 가르는 질문이 다릅니다. 아래 표는 앞 문단을 다 읽은 뒤 이름을 회수하는 용도입니다.</p>
+<table><thead><tr><th>가르는 질문</th><th>먼저 떠올릴 유형</th><th>이 사례의 기능</th></tr></thead><tbody><tr><td>앱이 DB에 접근하도록 매개하나?</td><td>DB 미들웨어</td><td>접수 조회 연결</td></tr><tr><td>원격 프로시저를 로컬처럼 부르나?</td><td>RPC</td><td>K7 정비 가능 여부 요청</td></tr><tr><td>메시지로 처리 시점을 분리하나?</td><td>MOM</td><td>정비사 중단 중 의뢰 보관</td></tr><tr><td>온라인 트랜잭션을 처리·감시하나?</td><td>TP-Monitor</td><td>예약·배정 갱신 관리</td></tr><tr><td>기존 앱/DB에 새 기능을 붙이나?</td><td>레거시웨어</td><td>기존 작업표와 모바일 연동</td></tr><tr><td>CORBA 객체 요청을 중개하나?</td><td>ORB</td><td>접수 객체와 정비 객체 연결</td></tr><tr><td>웹 앱의 서버 업무 코드를 실행하나?</td><td>WAS</td><td>접수 API·세션·DB 업무 실행</td></tr></tbody></table>
+<div class="memo">대상은 송·수·중, 방식은 직·간, 기술은 DB와 앱과 화면의 연결 위치, 미들웨어는 맡길 책임으로 기억합니다.</div><div class="trap">중계가 있다고 항상 비동기인 것은 아닙니다. 큐에 들어갔다고 업무가 끝난 것도 아닙니다. 위치를 감춘다고 실패까지 없어지지 않습니다.</div>
+<p>연결 성공 도장 하나로 모든 업무가 끝났다고 생각하면 상태표가 곧 추리소설이 됩니다. 전송·보관·등록·완료를 따로 이름 붙이면 다음 운영자가 결말을 추측하지 않아도 됩니다.</p>
+<p>앞선 <a href="2026-12-01-R12.html">R12 요구 약속</a>과 오늘의 구조 설계를 이어 보세요. 다음 R14에서는 개발 방법론으로 넘어가고, 인터페이스 구현·통합 방식과 IPSec 보안 세부는 R25에서 다시 연결합니다.</p>
+<small>참고: 수제비 2027 1권 1-115~120의 범위·분류를 확인하고 새 사례로 구성했습니다. 정의 교차 확인: gRPC Introduction, OMG CORBA, Oracle JDBC Overview, IBM Middleware, Tomcat Introduction, MDN a 요소. 기출 묶음 빈도는 RECENT-TRENDS-A의 20회 기준입니다.</small>
+<h2>확인 문제 — 답을 보낸 뒤 함께 채점해요</h2><ol class="quiz"><li>수리 접수 앱은 `repair-service`라는 서비스 이름으로 요청한다. 정비사 처리 서버 주소가 바뀌었지만 앱의 업무 호출 코드는 유지됐다. 이 설계의 핵심을 가장 잘 설명한 것은?<label class="opt"><input type="radio" name="R13-q1" value="1">① 운영 로그도 조회할 수 없어야 한다</label><label class="opt"><input type="radio" name="R13-q1" value="2">② 내부 배치 위치의 차이를 호출 측에서 불필요하게 의식하지 않도록 한다</label><label class="opt"><input type="radio" name="R13-q1" value="3">③ 미들웨어는 사용자 화면과 앱 사이에만 놓여야 한다</label><label class="opt"><input type="radio" name="R13-q1" value="4">④ 호출 측이 전송 프로토콜의 모든 구현 코드를 작성해야 한다.</label></li><li>접수 서비스는 정비 의뢰를 큐에 넣은 뒤 다른 요청을 처리한다. 정비사 앱은 잠시 중단됐다가 복귀해 저장된 의뢰를 소비한다. 보관 설정이 되어 있다는 전제에서 이 구조의 설명으로 옳은 것은?<label class="opt"><input type="radio" name="R13-q2" value="1">① 송신과 수신의 처리 시점을 분리하는 메시지 기반 비동기 연계다</label><label class="opt"><input type="radio" name="R13-q2" value="2">② 송신 코드가 반환되면 정비 업무까지 끝났다고 보장한다</label><label class="opt"><input type="radio" name="R13-q2" value="3">③ 정비사 앱이 잠깐 멈추면 송신 스레드도 반드시 함께 정지한다</label><label class="opt"><input type="radio" name="R13-q2" value="4">④ CORBA 객체 호출만을 위한 구조다.</label></li><li>대여 기기 예약 서비스가 많은 사용자의 요청을 받아 여러 자원의 갱신을 트랜잭션 단위로 처리하고 진행 상태를 감시하려 한다. 이 책임에 가장 직접 대응하는 미들웨어 유형은?<label class="opt"><input type="radio" name="R13-q3" value="1">① 하이퍼링크</label><label class="opt"><input type="radio" name="R13-q3" value="2">② ORB</label><label class="opt"><input type="radio" name="R13-q3" value="3">③ MOM</label><label class="opt"><input type="radio" name="R13-q3" value="4">④ TP-Monitor.</label></li><li>설계자가 용어를 정리했다. 옳은 연결은?<label class="opt"><input type="radio" name="R13-q4" value="1">① 레거시웨어 — 기존 프로그램과 DB를 반드시 폐기하는 방식</label><label class="opt"><input type="radio" name="R13-q4" value="2">② WAS — 정적 파일만 제공하며 서버 업무 코드를 실행하지 않는 계층</label><label class="opt"><input type="radio" name="R13-q4" value="3">③ ORB — CORBA의 객체 요청을 중개하는 미들웨어</label><label class="opt"><input type="radio" name="R13-q4" value="4">④ RPC — 네트워크 지연·실패 가능성이 전혀 없는 로컬 전용 호출.</label></li></ol><div class="answer-bar" data-id="R13" data-n="4"><code></code><button type="button">답안 복사</button></div><p><small>고른 뒤 <b>답안 복사</b> → 디스코드 공부 채널에 붙여넣기 하면 돼요.</small></p><p>답장: 정처기 R13: 1)번호 2)번호 3)번호 4)번호</p>
+<p class="meta"><a href="2026-12-02-D058.html">← D058</a>  </p>
+<script>
+document.querySelectorAll('.answer-bar').forEach(bar=>{
+  const id=bar.dataset.id,n=+bar.dataset.n,out=bar.querySelector('code'),btn=bar.querySelector('button');
+  const text=()=>'정처기 '+id+': '+Array.from({length:n},(_,i)=>{const c=document.querySelector('input[name="'+id+'-q'+(i+1)+'"]:checked');return (i+1)+')'+(c?c.value:'?')}).join(' ');
+  document.querySelectorAll('input[name^="'+id+'-q"]').forEach(r=>r.addEventListener('change',()=>{out.textContent=text()}));
+  out.textContent=text();
+  btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
+});
+</script>
+
+
+<script>
+// 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
+document.querySelectorAll('.steps').forEach(box=>{
+  const st=[...box.querySelectorAll(':scope > .step')]; let i=0, timer=null;
+  const head=document.createElement('div'); head.className='steps-head';
+  head.innerHTML='<b>'+(box.dataset.title||'단계별로 보기')+'</b><span class="steps-dots"></span>';
+  const dots=head.querySelector('.steps-dots');
+  st.forEach((_,k)=>{const d=document.createElement('button');d.type='button';d.className='dot';d.onclick=()=>{stop();show(k)};dots.append(d)});
+  const bar=document.createElement('div'); bar.className='steps-bar';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b};
+  const prev=mk('◀ 이전',()=>{stop();show(i-1)}), next=mk('다음 ▶',()=>{stop();show(i+1)});
+  const play=mk('▶▶ 자동',()=>{ if(timer){stop();return} play.textContent='■ 멈춤'; if(i===st.length-1) show(0); timer=setInterval(()=>{ if(i>=st.length-1){stop();return} show(i+1) },2600)});
+  function stop(){ if(timer){clearInterval(timer);timer=null} play.textContent='▶▶ 자동' }
+  function show(k){ i=Math.max(0,Math.min(st.length-1,k)); st.forEach((s,n)=>s.classList.toggle('on',n===i));
+    [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i)); prev.disabled=i===0; next.disabled=i===st.length-1;
+    }
+  box.prepend(head); box.append(bar); show(0);
+});
+</script>
+<div id="tp-seed" hidden></div><script>
+// 예제 표 패널: 실습 DB 표 + 📌로 고정한 표를 옆(PC)·아래(폰) 패널에 띄운다. 스크롤해도 따라오고, 열림 상태는 페이지를 옮겨도 유지.
+(function(){
+const KEY='pin:'+location.pathname, seed=document.getElementById('tp-seed');
+const main=document.querySelector('main');
+const tables=[...main.querySelectorAll('table')].filter(t=>!t.closest('.sql-run,.tpanel,#tp-seed,.quiz,.answer-bar,nav'));
+const panel=document.createElement('aside');panel.className='tpanel';
+panel.innerHTML='<div class="tp-head"><b>📋 예제 표</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div><div class="tp-body"></div>';
+const bodyEl=panel.querySelector('.tp-body');
+const btn=document.createElement('button');btn.type='button';btn.className='tp-btn';btn.textContent='📋 예제 표';
+let pins=JSON.parse(localStorage[KEY]||'[]');
+function label(t){let e=t,cap='';for(let k=0;k<4&&e&&!cap;k++){e=e.previousElementSibling;if(e&&/^(H[2-4]|P|B)$/.test(e.tagName))cap=e.textContent.trim()}
+  const f=t.closest('figure');if(f&&f.querySelector('figcaption'))cap=f.querySelector('figcaption').textContent.trim();
+  return (cap||'표').slice(0,40)}
+function render(){
+  let h='';
+  if(seed&&seed.innerHTML.trim())h+='<div class="tp-sec">실습 DB(실행 상자가 쓰는 표)</div>'+seed.innerHTML;
+  const ps=pins.filter(i=>tables[i]);
+  h+='<div class="tp-sec">📌 고정한 표</div>'+(ps.length?ps.map(i=>'<div class="tp-item"><div class="tp-name">'+label(tables[i]).replace(/</g,'&lt;')+' <button type="button" class="tp-go" data-i="'+i+'">본문 위치</button> <button type="button" class="tp-un" data-i="'+i+'">빼기</button></div>'+tables[i].outerHTML+'</div>').join(''):'<p class="tp-empty">본문 표 오른쪽 위 📌를 누르면 여기에 꽂혀요.</p>');
+  bodyEl.innerHTML=h;
+  bodyEl.querySelectorAll('.tp-un').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
+  bodyEl.querySelectorAll('.tp-go').forEach(b=>b.onclick=()=>{tables[+b.dataset.i].scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<1100)open(false)});
+  tables.forEach((t,i)=>{const p=t.previousElementSibling;if(p&&p.classList.contains('tp-pin'))p.classList.toggle('on',pins.includes(i))})}
+function toggle(i){pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];localStorage[KEY]=JSON.stringify(pins);render();if(pins.includes(i))open(true)}
+function open(o){document.body.classList.toggle('tp-open',o);localStorage.tpOpen=o?1:0;btn.textContent=o?'📋 닫기':'📋 예제 표'}
+tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tp-pin';b.title='예제 표 패널에 고정';b.textContent='📌';b.onclick=()=>toggle(i);t.before(b)});
+panel.querySelector('.tp-x').onclick=()=>open(false);btn.onclick=()=>open(!document.body.classList.contains('tp-open'));
+document.body.append(panel,btn);render();open(localStorage.tpOpen==='1');
+})();
+</script>
+<footer>2027년 정기 기사 1회 정보처리기사 필기 준비 · 공식 범위: Q-Net 2027~2029 출제기준</footer>
+</main></body></html>
