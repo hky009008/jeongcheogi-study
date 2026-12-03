@@ -14,6 +14,7 @@
 <p>작은 개발사가 시청에서 <b>공공 체육시설 예약 앱</b>을 수주하려 합니다. 시민은 앱으로 풋살장·수영장 시간을 고르고 예약금을 결제하며, 시청 담당자는 시설을 등록하고 이용 통계를 봅니다. 제안 발표 날 발주처가 던질 질문은 네 가지로 정해져 있습니다. “얼마면 되나요?”, “언제까지 되나요?”, “무엇이 잘못될 수 있나요?”, 그리고 “귀사는 일하는 방식이 얼마나 성숙한가요?”. 오늘은 책 4권 1장의 순서대로 이 네 질문에 답하는 도구들 — 프로젝트·요구사항 관리, 비용 산정, 일정 관리, 위험 관리, 소프트웨어 개발 표준 — 을 하나씩 풉니다. 읽기 약 30분입니다.</p>
 <ul><li>프로젝트 관리의 정의·관리 대상 4·3P·WBS와 요구사항 관리 4단계를 구별합니다.</li><li>비용 산정 모델을 하향식(전문가 감정·델파이)과 상향식(LOC·MM·COCOMO·Putnam·FP·단계별 노력)으로 나누고, 각 모델이 무엇을 세는지 구별합니다.</li><li>LOC 예측치 → 인월 → 기간을 계산하고 COCOMO 3유형을 규모·예로 가릅니다.</li><li>CPM·PERT·CCPM·간트 차트의 쓰임을 구별하고 임계 경로를 찾습니다.</li><li>위험 관리 절차·대응 전략과 ISO/IEC 12207·CMMI·SPICE의 단계를 구별합니다.</li></ul>
 <div class="glance"><div><b>2+6</b>비용 모델(하향·상향)</div><div><b>3</b>COCOMO 유형</div><div><b>4</b>일정 도구</div><div><b>4</b>위험 대응 전략</div><div><b>5 / 6</b>CMMI · SPICE 단계</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 38분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 19분)</p><audio controls preload="none" src="../assets/audio/R15-1.mp3?v=1167" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 19분)</p><audio controls preload="none" src="../assets/audio/R15-2.mp3?v=1117" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>바깥 틀(프로젝트·요구사항 관리) → 얼마나(비용) → 언제까지(일정) → 무엇이 터지나(위험) → 얼마나 성숙했나(표준)</div>
 <h2>1. 큰 그림 — 발주처의 네 질문</h2><div class="point"><b>핵심 한 줄</b>비용 산정은 “얼마나”, 일정 관리는 “언제까지”, 위험 관리는 “무엇이 터지나”, 개발 표준은 “얼마나 믿을 만한 조직인가”에 답합니다. 이 넷을 묶는 바깥 틀이 프로젝트 관리입니다.</div>
 <div class="duo"><div><p>네 질문은 따로 노는 것 같지만 서로 물려 있습니다. 비용은 결국 사람 수 × 기간이므로 일정과 같이 움직이고, 일정이 빡빡할수록 위험이 커지며, 조직의 프로세스가 성숙할수록 앞의 세 추정이 덜 빗나갑니다. 그리고 이 모든 추정의 출발점은 “무엇을 만들기로 했나”, 즉 요구사항입니다. 요구사항이 흔들리면 비용표·일정표·위험 대장이 전부 다시 쓰여야 하기 때문에, 책도 요구사항 관리 프로세스를 먼저 놓고 프로젝트 관리 이야기로 들어갑니다.</p></div><figure><svg viewBox="0 0 360 414" font-family="sans-serif" role="img" aria-label="예약 앱 수주 팀의 네 질문">
@@ -227,7 +228,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
