@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>D059 빨라지려고 일부러 중복한다 — 반정규화, CRUD 분석, 실행 계획으로 보는 물리 설계의 마무리</title>
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css?v=4c5c3c74"></head>
+<body><main>
+<nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
+<h1>D059 · 빨라지려고 일부러 중복한다 — 반정규화, CRUD 분석, 실행 계획으로 보는 물리 설계의 마무리</h1><div class="meta">2026-12-03 · B4 물리 데이터베이스 설계</div><style>figure.mermaid figcaption{color:#444}</style>
+<h1>D059 · 반정규화, CRUD 분석, 실행 계획</h1><p class="lead">주문 조회가 느려진 쇼핑몰을 측정하고, 일부러 중복하고, 점검하고, 실행 계획으로 확인하는 하루</p>
+<ul><li>반정규화의 정의와 결정 절차, 정규화와의 트레이드오프를 설명합니다.</li><li>테이블 병합·분할, 중복 테이블 추가(집계·진행·특정 부분), 중복·파생·이력 컬럼, 중복 관계를 구별합니다.</li><li>물리 ERD와 물리 데이터 모델 품질 기준으로 설계 결과를 점검합니다.</li><li>CRUD 매트릭스를 읽고 누락·경합 후보를 찾습니다.</li><li>옵티마이저(RBO·CBO)와 실행 계획, 조인 방식 3종, 인덱스 미활용 조건, 부분 범위 처리를 설명합니다.</li></ul><div class="glance"><div><b>8</b>원장 개념</div><div><b>3</b>단계 실험</div><div><b>7</b>SQL 상자</div><div><b>9</b>확인 문제</div></div><div class="box"><b>오늘 이야기의 흐름</b>느린 주문 조회 발견 → 반정규화를 할지 판단 → 기법 고르기 → 물리 모델 점검 → CRUD로 접근 패턴 확인 → 실행 계획으로 질의 튜닝 → 오답 복습.</div>
+<h2>0. 큰 그림 — 설계가 끝났는데 왜 아직 느린가요?</h2><div class="point"><b>핵심 한 줄</b>정규화는 데이터를 바르게 두는 일이고, 물리 설계의 마지막 단계는 그 데이터를 빠르게 꺼내는 길을 정하는 일입니다.</div>
+<div class="duo"><div><p>작은 쇼핑몰의 DB를 3정규형까지 정리해 오픈했습니다. 고객·주문·주문상세·상품이 깔끔하게 나뉘어 중복이 없고, 이름을 고칠 때도 한 곳만 바꾸면 됩니다. 그런데 주문이 수십만 건이 되자 “월별 매출 화면”과 “마이페이지 주문 내역”이 몇 초씩 걸리기 시작했습니다. 테이블은 맞게 나뉘었는데, 조회할 때마다 네 테이블을 다시 붙이고 수십만 행을 다시 더하고 있었기 때문입니다.</p>
+<p>이 문제를 푸는 도구는 크게 세 갈래입니다. 첫째, 구조를 바꾼다 — 일부러 중복을 들여 조인과 계산을 줄이는 반정규화입니다. 둘째, 구조가 정말 맞게 만들어졌는지 본다 — 물리 ERD와 품질 기준, 그리고 누가 어떤 테이블을 건드리는지 보는 CRUD 분석입니다. 셋째, 구조는 그대로 두고 질의가 실행되는 길을 바꾼다 — 옵티마이저와 실행 계획을 읽고 SQL을 튜닝하는 일입니다. 정규화가 짐을 칸칸이 정리한 이사라면, 반정규화는 자주 쓰는 물건만 현관 앞에 꺼내 둔 일이에요. 현관에 둔 건 이제 둘 다 챙겨야 합니다.</p></div><figure><svg viewBox="0 0 360 426" font-family="sans-serif" role="img" aria-label="오늘의 개념 지도">
+<rect width="360" height="426" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">오늘의 8개 개념 지도</text><path d="M180 96 L180 118" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g1)"/><path d="M180 214 L180 236" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g1)"/><rect x="16" y="44" width="328" height="52" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="66" font-size="15" font-weight="700" fill="#333" text-anchor="middle">느린 조회 발견 → 측정</text><text x="180" y="86" font-size="14" fill="#333" text-anchor="middle">실행 계획·통계로 병목 위치 확인</text><rect x="16" y="120" width="328" height="94" rx="8" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="180" y="142" font-size="15" font-weight="700" fill="#333" text-anchor="middle">① 구조를 바꾼다</text><text x="180" y="164" font-size="14" fill="#333" text-anchor="middle">반정규화 개념 · 기법</text><text x="180" y="186" font-size="14" fill="#333" text-anchor="middle">정규화 vs 반정규화 저울질</text><text x="180" y="206" font-size="14" fill="#555" text-anchor="middle">(B4-26·27·28)</text><rect x="16" y="238" width="328" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="260" font-size="15" font-weight="700" fill="#333" text-anchor="middle">② 구조를 점검한다</text><text x="180" y="282" font-size="14" fill="#333" text-anchor="middle">물리 ERD · 품질 기준 · CRUD 분석</text><text x="180" y="302" font-size="14" fill="#555" text-anchor="middle">(B4-29·30·31)</text><path d="M180 312 L180 334" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g1)"/><rect x="16" y="336" width="328" height="74" rx="8" fill="#f1eafa" stroke="#6a3d9a" stroke-width="2"/><text x="180" y="358" font-size="15" font-weight="700" fill="#333" text-anchor="middle">③ 실행 길을 바꾼다</text><text x="180" y="380" font-size="14" fill="#333" text-anchor="middle">옵티마이저 · 실행 계획 · SQL 튜닝</text><text x="180" y="400" font-size="14" fill="#555" text-anchor="middle">(B4-32·33)</text>
+</svg><figcaption>구조 변경(반정규화) → 구조 점검(ERD·품질·CRUD) → 실행 경로 조정(옵티마이저) 순서로 이어집니다.</figcaption></figure></div>
+
+
+<p>세 갈래는 순서가 있습니다. 측정 없이 구조부터 바꾸면 느린 원인이 인덱스 하나였을 때도 테이블을 쪼개는 큰 공사를 하게 됩니다. 그래서 오늘은 측정 → 판단 → 구조 변경 → 점검 → 실행 경로 확인의 순서로 갑니다. 실습 상자는 브라우저 안 PostgreSQL(PGlite)에서 돌아가며, 그 실행 계획은 한 제품의 예시일 뿐 운영 DB나 시험의 정답 기준이 아니라는 점을 기억해 주세요.</p>
+<script type="text/plain" class="sql-seed" data-db="d059">CREATE TABLE customers(id int PRIMARY KEY, name text, grade text);
+INSERT INTO customers SELECT g, 'kim'||g, CASE WHEN g%10=0 THEN 'VIP' ELSE 'BASIC' END FROM generate_series(1,5000) g;
+CREATE INDEX customers_name ON customers(name);
+CREATE TABLE orders(id int PRIMARY KEY, customer_id int, amount int, ordered_on date);
+INSERT INTO orders SELECT g, (g%5000)+1, 1000*(g%7+1), DATE '2026-01-01' + (g%330) FROM generate_series(1,20000) g;
+CREATE INDEX orders_customer ON orders(customer_id);
+CREATE INDEX orders_day ON orders(ordered_on);
+CREATE TABLE order_summary(day date PRIMARY KEY, total int);
+INSERT INTO order_summary SELECT ordered_on, SUM(amount) FROM orders GROUP BY ordered_on;
+CREATE TABLE crud(proc text, tbl text, c boolean, r boolean, u boolean, d boolean);
+INSERT INTO crud VALUES ('주문접수','주문',true,false,false,false),('주문접수','고객',false,true,false,false),('결제','결제',true,false,false,false),('결제','주문',false,true,true,false),('배송','주문',false,true,true,false),('취소','주문',false,true,true,false),('취소','결제',false,true,true,false),('정산','정산',true,false,false,false),('정산','결제',false,true,false,false),('회원정보수정','고객',false,true,true,false);
+ANALYZE;</script>
+<div class="box"><b>직접 실행해 보기</b>모든 상자는 같은 seed(고객 5,000명, 주문 20,000건, 일별 매출 집계 테이블, CRUD 모형)에서 매번 새로 시작합니다. 결과를 먼저 예상한 뒤 실행해 보세요.</div>
+<p><b>→ 이 장면의 결과물:</b> 세 갈래 지도입니다. 먼저 가장 과감한 선택, 구조를 일부러 되돌리는 반정규화부터 판단합니다.</p>
+<h2>장면 1 — 정규화해 놓고 왜 다시 합치나요? (반정규화 개념·정규화와의 저울질)</h2><div class="point"><b>핵심 한 줄</b>반정규화는 정규화된 구조를 성능과 단순화를 위해 의도적으로 중복·통합·분리하는 일이며, 대가는 데이터를 맞춰 두는 책임입니다.</div>
+<h3>반정규화(Denormalization)의 정의 <span class="tag">기출 7회</span></h3>
+<p><b>정의:</b> 반정규화는 정규화를 마친 엔터티·테이블을 대상으로, 조회 성능을 높이거나 개발·운영을 단순하게 하려고 일부러 데이터를 중복시키거나 테이블을 합치거나 나누는 설계 기법입니다. 역정규화라고도 부릅니다. 핵심 단어는 “정규화된 구조가 전제”라는 것과 “의도적”이라는 것입니다.</p>
+<p>반정규화 개념은 왜 생겼을까요? 정규화는 갱신 이상(삽입·삭제·갱신 이상)을 없애려고 데이터를 의미 단위로 쪼갭니다. 쪼갤수록 저장은 깔끔해지지만, 화면 하나를 그리려면 다시 여러 테이블을 조인해야 하고 합계·건수 같은 계산도 매번 반복됩니다. 읽기가 쓰기보다 압도적으로 많은 업무에서는 이 조인과 계산 비용이 병목이 됩니다. 반정규화는 “쓰기 때 조금 더 고생하고 읽기 때 덜 고생하자”는 거래입니다.</p>
+<p>반정규화는 정규화를 안 한 게 아니에요. 규칙을 알고 어기는 것과 몰라서 어긴 것은 장부에서 다르게 보입니다. 처음부터 테이블 하나에 다 넣은 설계는 중복을 관리할 계획이 없지만, 반정규화한 설계는 “어디에 사본이 있고 누가 맞춰 주는지”가 문서로 남아 있어야 합니다.</p>
+<p>장점은 조인 횟수와 계산량이 줄어 조회가 빨라지고, 자주 쓰는 SQL이 단순해진다는 것입니다. 단점은 같은 사실이 두 곳 이상에 있으므로 한쪽만 바뀌면 일관성(정합성)이 깨질 수 있고, 이를 막기 위한 트리거·배치·애플리케이션 로직이 쓰기 성능과 유지보수 비용을 늘린다는 것입니다. 그래서 교재도 무결성·일관성을 우선할지 성능·단순화를 우선할지 비교해서 조정하라고 정리합니다.</p>
+<h3>정규화 vs 반정규화 — 저울의 두 접시</h3>
+<p><b>정의:</b> 정규화는 함수적 종속에 따라 테이블을 분해해 중복과 갱신 이상을 없애는 과정이고, 반정규화는 그 결과 중 일부를 성능을 위해 되돌리는 과정입니다. 둘은 적이 아니라 순서입니다. 정규화로 “어디가 원본인가”를 분명히 한 뒤에야 안전하게 사본을 만들 수 있습니다.</p>
+<table><thead><tr><th>기준</th><th>정규화</th><th>반정규화</th></tr></thead><tbody><tr><td>주 목적</td><td>무결성 유지·중복 제거·갱신 이상 방지</td><td>조회 성능 향상·SQL 단순화</td></tr><tr><td>데이터 중복</td><td>최소화</td><td>의도적으로 허용</td></tr><tr><td>조회 비용</td><td>조인이 늘어날 수 있음</td><td>조인·계산 감소</td></tr><tr><td>갱신 비용</td><td>한 곳만 수정</td><td>사본까지 동기화 필요</td></tr><tr><td>언제</td><td>논리 설계에서 기본으로</td><td>물리 설계에서 측정된 병목에만</td></tr></tbody></table>
+<p>정규화 vs 반정규화 트레이드오프를 한마디로 하면 갱신의 안전과 조회의 속도를 맞바꾸는 일입니다. 정규화 필요성을 묻는 문제에서 “중복을 활성화하기 위해” 같은 선지가 나오면 틀린 설명입니다. 중복을 일부러 들이는 쪽은 반정규화이고, 정규화는 반대로 중복을 줄입니다. 방향이 정반대인 두 기법을 선지에서 바꿔치기하는 것이 단골 함정입니다.</p>
+<h3>반정규화 전 판단 절차 — 대안부터 검토</h3>
+<div class="duo"><div><p><b>정의:</b> 반정규화 결정 절차는 ① 병목이 되는 범위를 측정으로 확인하고 ② 인덱스·클러스터링·뷰·SQL 수정·파티션 같은 다른 방법으로 해결되는지 검토한 뒤 ③ 그래도 안 될 때만 반정규화를 적용하고 ④ 사본을 맞춰 줄 동기화 책임을 함께 설계하는 순서입니다.</p>
+<p>대안이 먼저인 이유는 대안들이 데이터 중복을 만들지 않기 때문입니다. 인덱스는 찾는 길을 짧게 하고, 클러스터링은 함께 읽히는 행을 물리적으로 가까이 두며, 뷰는 복잡한 조인을 이름 하나로 감싸 SQL을 단순하게 만들고, 파티션은 큰 테이블을 범위별로 나눠 읽을 양을 줄입니다. 이 중 하나로 충분하다면 동기화 걱정 없이 문제가 풀립니다. 범위 측정에서는 자주 쓰는 처리, 조인이 많은 처리, 큰 범위를 읽는 처리, 집계가 반복되는 처리를 우선 후보로 봅니다.</p></div><figure class="mermaid"><img src="../assets/e192ba33e8b0cb7e.png" alt="도식" loading="lazy" style="width:721px"><figcaption class="hint">↔ 그림이 넓어요. 옆으로 밀어서 보세요</figcaption><figcaption>반정규화는 대안이 실패하고 이득이 비용보다 클 때 마지막에 고르는 선택지입니다.</figcaption></figure></div>
+
+<div class="box"><b>시험에는 이렇게 나와요</b>정의 문장(정규화된 구조를 성능·단순화를 위해 의도적으로 중복·통합·분리)을 주고 이름을 고르게 합니다. 오답으로 그럴듯한 가짜 이름(인덱스 정규화, 집단화, 머징)이 섞입니다. “정규화된 엔터티를 대상으로”와 “의도적”이 보이면 반정규화입니다. 정규화의 목적에 “중복 활성화”가 끼어 있으면 틀린 선지입니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 반정규화를 해도 된다는 근거와 동기화 책임자입니다. 다음은 구체적으로 어떤 모양으로 중복할지 고릅니다.</p>
+<h2>장면 2 — 어떤 모양으로 중복할까요? (반정규화 기법 전부)</h2><div class="point"><b>핵심 한 줄</b>반정규화 기법은 테이블 단위(병합·분할·중복 테이블 추가), 컬럼 단위(중복·파생·이력 컬럼), 관계 단위(중복 관계 추가)로 나뉩니다.</div>
+<p>결정이 났다면 이제 반정규화 기법 가운데 “무엇을 얼마나” 중복할지 고릅니다. 기법을 외울 때는 단위로 묶으면 쉽습니다. 테이블을 합치거나 쪼개거나 새로 만드는 것, 컬럼을 하나 더 두는 것, 관계선을 하나 더 긋는 것입니다. 시험은 특히 “중복 테이블 추가”의 하위 3종을 다른 계열과 섞어 묻습니다.</p>
+<table><thead><tr><th>단위</th><th>기법</th><th>하위 유형</th></tr></thead><tbody><tr><td>테이블</td><td>테이블 병합</td><td>1:1 관계 병합 · 1:M 관계 병합 · 슈퍼/서브타입 병합</td></tr><tr><td>테이블</td><td>테이블 분할</td><td>수평 분할(행 기준) · 수직 분할(컬럼 기준)</td></tr><tr><td>테이블</td><td>중복 테이블 추가</td><td>집계 테이블 · 진행 테이블 · 특정 부분만 포함하는 테이블</td></tr><tr><td>컬럼</td><td>컬럼 중복화</td><td>중복 컬럼 · 파생 컬럼 · 이력 컬럼</td></tr><tr><td>관계</td><td>중복 관계 추가</td><td>이미 다른 경로로 도달 가능한 관계를 하나 더</td></tr></tbody></table>
+<h3>테이블 병합 — 늘 함께 읽는 테이블을 하나로</h3>
+<div class="duo"><div><p><b>정의:</b> 테이블 병합은 항상 같이 조회되는 테이블들을 하나로 합쳐 조인을 없애는 기법입니다. 1:1 관계인 두 테이블, 1:M 관계에서 부모 정보를 자식에 붙이는 경우, 슈퍼타입과 서브타입을 한 테이블로 합치는 경우가 있습니다.</p>
+<p>회원과 회원상세가 1:1로 나뉘어 있는데 로그인 화면이 언제나 둘을 함께 읽는다면, 합치면 조인이 사라집니다. 1:M 병합은 부모 쪽 값이 자식 행마다 반복되므로 중복이 생기고, 슈퍼/서브타입 병합은 해당하지 않는 서브타입 컬럼이 NULL로 비게 됩니다. 얻는 것은 조인 감소, 치르는 대가는 중복과 빈 칸입니다.</p></div><figure><svg viewBox="0 0 360 284" font-family="sans-serif" role="img" aria-label="1:1 테이블 병합 전후">
+<rect width="360" height="284" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">1:1 병합 전후</text><rect x="16" y="46" width="150" height="84" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="91" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">회원</text><text x="91" y="94" font-size="14" fill="#333" text-anchor="middle">id · 이름</text><text x="91" y="116" font-size="14" fill="#333" text-anchor="middle">id 7 · 김하나</text><rect x="194" y="46" width="150" height="84" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="269" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">회원상세</text><text x="269" y="94" font-size="14" fill="#333" text-anchor="middle">id · 주소</text><text x="269" y="116" font-size="14" fill="#333" text-anchor="middle">id 7 · 서울</text><text x="180" y="154" font-size="14" fill="#b03a2e" text-anchor="middle">조회마다 조인 1회</text><path d="M180 162 L180 186" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g2)"/><rect x="16" y="190" width="328" height="76" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="214" font-size="15" font-weight="700" fill="#333" text-anchor="middle">회원(병합)</text><text x="180" y="238" font-size="14" fill="#333" text-anchor="middle">id · 이름 · 주소</text><text x="180" y="258" font-size="14" fill="#333" text-anchor="middle">7 · 김하나 · 서울 → 조인 0회</text>
+</svg><figcaption>늘 함께 읽히는 1:1 테이블을 합쳐 조인을 없앱니다. 1:M 병합이라면 부모 값이 자식 행마다 반복됩니다.</figcaption></figure></div>
+
+
+<h3>테이블 분할 — 수평 분할과 수직 분할</h3>
+<div class="duo"><div><p><b>정의:</b> 테이블 분할은 한 테이블을 둘 이상으로 나누는 기법입니다. 수평 분할은 행을 기준으로(예: 연도별 주문) 나누고, 수직 분할은 컬럼을 기준으로(예: 자주 읽는 컬럼과 큰 컬럼) 나눕니다.</p>
+<p>수평 분할은 최근 1년 주문만 주로 조회하고 오래된 주문은 거의 보지 않을 때 씁니다. 읽어야 할 행의 양 자체가 줄어듭니다. 오늘날 DBMS의 파티셔닝(범위·목록·해시)이 같은 생각을 엔진 차원에서 지원합니다. 수직 분할은 컬럼이 너무 많을 때, 특정 컬럼만 자주 갱신되어 잠금 경합이 생길 때, 일부 컬럼만 자주 조회될 때, 이미지·긴 설명처럼 크기가 큰 컬럼이 있을 때, 보안상 일부 컬럼만 따로 권한을 주고 싶을 때 씁니다. 수직 분할은 이력서와 포트폴리오를 한 파일에 넣다 용량 때문에 갈라놓는 일과 비슷해요.</p></div><figure><svg viewBox="0 0 360 240" font-family="sans-serif" role="img" aria-label="수평 분할과 수직 분할">
+<rect width="360" height="240" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">수평 분할 vs 수직 분할</text><text x="91" y="56" font-size="15" font-weight="700" fill="#b5730d" text-anchor="middle">수평(행 기준)</text><text x="269" y="56" font-size="15" font-weight="700" fill="#2a5db0" text-anchor="middle">수직(컬럼 기준)</text><rect x="16" y="70" width="150" height="54" rx="8" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="91" y="94" font-size="14" font-weight="700" fill="#333" text-anchor="middle">2025년 주문 행</text><text x="91" y="114" font-size="14" fill="#333" text-anchor="middle">같은 컬럼 구성</text><rect x="16" y="136" width="150" height="54" rx="8" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="91" y="160" font-size="14" font-weight="700" fill="#333" text-anchor="middle">2026년 주문 행</text><text x="91" y="180" font-size="14" fill="#333" text-anchor="middle">같은 컬럼 구성</text><rect x="194" y="70" width="150" height="54" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="269" y="94" font-size="14" font-weight="700" fill="#333" text-anchor="middle">상품 기본</text><text x="269" y="114" font-size="14" fill="#333" text-anchor="middle">id·이름·가격</text><rect x="194" y="136" width="150" height="54" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="269" y="160" font-size="14" font-weight="700" fill="#333" text-anchor="middle">상품 상세</text><text x="269" y="180" font-size="14" fill="#333" text-anchor="middle">id·긴 설명·이미지</text><text x="91" y="220" font-size="14" fill="#333" text-anchor="middle">읽을 행 수를 줄임</text><text x="269" y="220" font-size="14" fill="#333" text-anchor="middle">읽을 폭·경합을 줄임</text>
+</svg><figcaption>수평은 행을 범위로, 수직은 컬럼을 성격으로 가릅니다. 수직 분할된 두 테이블은 같은 기본키 id로 1:1 연결됩니다.</figcaption></figure></div>
+
+
+<h3>중복 테이블 추가 — 집계·진행·특정 부분 <span class="tag">기출 3회</span></h3>
+<div class="duo"><div><p><b>정의:</b> 중복 테이블 추가는 원본 테이블은 그대로 두고, 원본에서 계산하거나 골라낸 데이터를 담은 테이블을 새로 만드는 기법입니다. 하위 유형은 집계 테이블, 진행 테이블, 특정 부분만 포함하는 테이블 세 가지입니다.</p>
+<p><b>집계 테이블</b>은 SUM·COUNT·GROUP BY 같은 집계 결과를 미리 저장해 두는 테이블입니다. 일별 매출 합계를 매번 수십만 건에서 더하지 않고 365행짜리 표에서 읽습니다. 원본이 바뀔 때마다 합계도 바꿔야 하므로 보통 트리거나 배치로 채우는데, 트리거는 원본 쓰기마다 추가 작업을 일으켜 오버헤드가 됩니다. 집계 테이블은 월말에 매번 계산기를 두드리지 않으려고 미리 적어 둔 결산 메모예요. 대신 영수증이 바뀌면 메모도 고쳐야 해요.</p>
+<p><b>진행 테이블</b>은 이력 관리나 업무 진행 상태를 추적하려고 따로 두는 테이블입니다. 예를 들어 주문의 배송 단계(접수→출고→배송중→완료)가 여러 테이블에 흩어져 있을 때, 단계별 진행 상태를 한 테이블에 모아 두고 알맞은 기본키를 잡아 조회를 쉽게 합니다. <b>특정 부분만 포함하는 테이블</b>은 데이터가 매우 많은 테이블에서 자주 쓰는 일부만 따로 떼어 만든 테이블입니다. 최근 3개월 주문만 담은 테이블이 그 예입니다.</p></div><figure><svg viewBox="0 0 360 272" font-family="sans-serif" role="img" aria-label="중복 테이블 추가 3종">
+<rect width="360" height="272" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">원본 하나에서 생긴 중복 테이블 3종</text><rect x="100" y="44" width="160" height="50" rx="8" fill="#f0f0ec" stroke="#555" stroke-width="2"/><text x="180" y="66" font-size="15" font-weight="700" fill="#333" text-anchor="middle">주문 원본</text><text x="180" y="86" font-size="14" fill="#333" text-anchor="middle">수십만 행</text><path d="M150 94 L66 136" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g4)"/><path d="M180 94 L180 136" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g4)"/><path d="M210 94 L294 136" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g4)"/><rect x="12" y="138" width="112" height="86" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="68" y="162" font-size="15" font-weight="700" fill="#333" text-anchor="middle">집계</text><text x="68" y="186" font-size="14" fill="#333" text-anchor="middle">일별 매출 합계</text><text x="68" y="208" font-size="14" fill="#333" text-anchor="middle">SUM·GROUP BY</text><rect x="124" y="138" width="112" height="86" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="162" font-size="15" font-weight="700" fill="#333" text-anchor="middle">진행</text><text x="180" y="186" font-size="14" fill="#333" text-anchor="middle">배송 단계 추적</text><text x="180" y="208" font-size="14" fill="#333" text-anchor="middle">이력·상태</text><rect x="236" y="138" width="112" height="86" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="292" y="162" font-size="15" font-weight="700" fill="#333" text-anchor="middle">특정 부분</text><text x="292" y="186" font-size="14" fill="#333" text-anchor="middle">최근 3개월만</text><text x="292" y="208" font-size="14" fill="#333" text-anchor="middle">자주 쓰는 일부</text><text x="180" y="252" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">빌드 테이블? → 이런 유형은 없음</text>
+</svg><figcaption>원본은 남기고 계산·선별한 사본을 새로 만듭니다. 시험의 가짜 이름(빌드 테이블)은 여기에 없습니다.</figcaption></figure></div>
+
+
+<div class="sql-run" data-db="d059" data-note="주문 하나를 지우면 집계 테이블의 합계도 저절로 바뀔까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="4" spellcheck="false">DELETE FROM orders WHERE id=7;
+SELECT (SELECT SUM(amount) FROM orders WHERE ordered_on=DATE '2026-01-08') AS actual,
+       (SELECT total FROM order_summary WHERE day=DATE '2026-01-08') AS copied;</textarea></div>
+<p>결과는 actual=238000, copied=239000입니다. 원본에서 1,000원짜리 주문 하나가 사라졌지만 집계 사본은 그대로 남아 있습니다. 집계 테이블은 저절로 따라오지 않으며, 누군가 맞춰 주는 장치(트리거·배치)를 설계해야 한다는 것이 이 실험의 결론입니다.</p>
+<h3>컬럼 중복화 — 중복·파생·이력 컬럼</h3>
+<p><b>정의:</b> 컬럼 중복화는 조인이나 계산을 줄이려고 다른 테이블에 있는 값이나 계산 결과를 컬럼으로 더 두는 기법입니다. 다른 테이블의 컬럼을 복사해 두는 중복 컬럼, 계산 결과를 저장하는 파생 컬럼, 변경 이력을 빠르게 찾기 위한 이력 컬럼으로 나눌 수 있습니다.</p>
+<p>주문 목록에 고객 이름을 매번 보여 준다면 주문 테이블에 고객명 컬럼을 하나 두는 것이 중복 컬럼입니다. 주문상세를 매번 더하지 않으려고 주문 테이블에 주문 총액을 두면 파생 컬럼입니다. 가격 이력 테이블에서 “현재 유효한 가격”을 빨리 찾으려고 최신 여부 표시나 시작·종료일 컬럼을 두면 이력 컬럼입니다. 셋 다 원본이 바뀌면 같이 바꿔야 한다는 공통의 숙제를 남깁니다.</p>
+<div class="sql-run" data-db="d059" data-note="고객 이름을 주문에 복사해 둔 뒤 원본 이름을 바꾸면 사본은?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="6" spellcheck="false">ALTER TABLE orders ADD COLUMN customer_name text;
+UPDATE orders o SET customer_name=c.name FROM customers c WHERE c.id=o.customer_id;
+UPDATE customers SET name='lee5' WHERE id=5;
+SELECT DISTINCT o.customer_name AS copied, c.name AS original
+FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.customer_id=5;</textarea></div>
+<p>결과는 copied=kim5, original=lee5 한 행입니다. 주문 목록은 이제 조인 없이 이름을 보여 줄 수 있지만, 원본을 고친 순간 사본은 낡은 이름을 계속 보여 줍니다. 아래 단계 그림은 이 빈틈을 누가 어떻게 메우는지 보여 줍니다.</p>
+<div class="steps" data-title="A · 중복 컬럼의 동기화">
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="복사 직후">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">복사 직후</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">고객 원본: id 5</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">이름 kim5</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">주문 사본 4행</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">customer_name = kim5</text>
+</svg><figcaption>조인 없이 이름을 읽을 수 있습니다.</figcaption></figure>
+<p class="cap">조인 없이 이름을 읽을 수 있습니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="원본만 수정">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">원본만 수정</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">고객 원본: id 5</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">이름 lee5 (변경)</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">주문 사본 4행</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">여전히 kim5 → 불일치</text>
+</svg><figcaption>원본과 사본이 다른 사실을 말합니다.</figcaption></figure>
+<p class="cap">원본과 사본이 다른 사실을 말합니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="동기화 장치 작동">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">동기화 장치 작동</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">트리거·배치·앱 로직</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">원본 변경을 감지</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">주문 사본 4행</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">lee5로 갱신 중</text>
+</svg><figcaption>쓰기 한 번이 여러 행 갱신으로 커집니다.</figcaption></figure>
+<p class="cap">쓰기 한 번이 여러 행 갱신으로 커집니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="일치 회복">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">일치 회복</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">고객 원본: lee5</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">주문 사본: lee5</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">대가</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">쓰기 비용·잠금 증가</text>
+</svg><figcaption>이 비용을 감수할 만큼 조회 이득이 커야 합니다.</figcaption></figure>
+<p class="cap">이 비용을 감수할 만큼 조회 이득이 커야 합니다.</p></div>
+</div>
+<h3>중복 관계 추가 — 지름길 관계선</h3>
+<div class="duo"><div><p><b>정의:</b> 중복 관계 추가는 이미 여러 단계를 거쳐 도달할 수 있는 두 테이블 사이에 직접 관계(외래키)를 하나 더 두어 조인 경로를 줄이는 기법입니다.</p>
+<p>주문상세 → 주문 → 고객으로 두 번 조인해야 고객을 알 수 있다면, 주문상세에 고객번호를 직접 두어 한 번에 연결할 수 있습니다. 논리적으로는 이미 알 수 있는 관계를 한 번 더 표현한 것이라 중복이지만, 조인 경로가 짧아져 성능 저하를 예방합니다. 주문의 고객이 바뀌는 드문 경우에도 두 경로가 같은 고객을 가리키도록 맞춰야 합니다.</p></div><figure><svg viewBox="0 0 360 244" font-family="sans-serif" role="img" aria-label="중복 관계 추가">
+<rect width="360" height="244" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><defs><marker id="d059g9r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">중복 관계: 2단계 경로 → 1단계</text><path d="M120 90 L150 90" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g9)"/><path d="M240 90 L262 90" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g9)"/><rect x="12" y="64" width="108" height="54" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="66" y="96" font-size="15" font-weight="700" fill="#333" text-anchor="middle">주문상세</text><rect x="152" y="64" width="88" height="54" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="196" y="96" font-size="15" font-weight="700" fill="#333" text-anchor="middle">주문</text><rect x="264" y="64" width="84" height="54" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="306" y="96" font-size="15" font-weight="700" fill="#333" text-anchor="middle">고객</text><path d="M66 118 C 90 190, 280 190, 304 122" stroke="#b5730d" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#d059g9r)"/><text x="180" y="200" font-size="14" font-weight="700" fill="#b5730d" text-anchor="middle">추가한 관계: 주문상세.고객번호</text><text x="180" y="224" font-size="14" fill="#333" text-anchor="middle">조인 2회 → 1회, 두 경로 일치 필요</text>
+</svg><figcaption>점선이 새로 추가한 지름길 관계입니다. 원래 경로(실선)와 늘 같은 고객을 가리켜야 합니다.</figcaption></figure></div>
+
+
+<div class="trap">“반정규화 기법인가?”와 “중복 테이블 추가에 해당하나?”는 다른 질문입니다. 테이블 병합·분할·컬럼 중복·관계 추가는 반정규화 기법이지만 중복 테이블 추가는 아닙니다. 그리고 “빌드 테이블”은 어느 쪽에도 없는 지어낸 이름입니다.</div>
+<div class="box"><b>시험에는 이렇게 나와요</b>“중복 테이블을 추가하는 방법이 아닌 것”을 고르게 하고, 집계·진행·특정 부분 테이블 사이에 가짜 이름(빌드 테이블)을 끼워 넣는 형태가 3회 반복됐습니다. 응용하면 병합·분할처럼 진짜 반정규화 기법을 오답 자리에 넣어 계열 구분을 물을 수 있습니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 기법별 얻는 것과 치르는 대가 목록입니다. 구조를 바꿨으니 이제 그 물리 모델이 제대로 그려지고 쓸 만한지 점검합니다.</p>
+<h2>장면 3 — 공사 도면은 제대로 그렸나요? (물리 ERD·품질 기준)</h2><div class="point"><b>핵심 한 줄</b>물리 ERD는 논리 모델을 특정 DBMS의 테이블·컬럼·타입·키·인덱스·제약으로 옮겨 그린 도면이고, 품질 기준은 그 도면을 점검하는 질문 목록입니다.</div>
+<h3>물리 E-R 다이어그램(물리 ERD)</h3>
+<div class="duo"><div><p><b>정의:</b> 물리 ERD는 논리 ERD의 엔터티·속성·관계를 실제 DBMS에서 만들 테이블·컬럼·데이터 타입·기본키·외래키·인덱스·NULL 허용 여부 같은 구현 정보로 바꿔 표현한 다이어그램입니다. 논리 ERD가 “무엇을 관리하나”를 그린다면 물리 ERD는 “어떻게 만들 것인가”를 그립니다.</p>
+<p>논리 단계의 “회원은 이름과 가입일을 가진다”가 물리 단계에서는 “members 테이블, name VARCHAR(30) NOT NULL, joined_on DATE, PK id, 이름에 인덱스”가 됩니다. 물리 ERD는 DBMS에 의존하므로 같은 논리 모델이라도 Oracle과 PostgreSQL용 물리 ERD는 타입 이름이 다를 수 있습니다. 반정규화로 생긴 집계 테이블이나 중복 컬럼도 물리 ERD에만 나타납니다. 물리 ERD는 설계 그림이 아니라 공사 도면이에요. “방 하나”가 아니라 “12평, VARCHAR(30)”를 적어요.</p></div><figure><svg viewBox="0 0 360 264" font-family="sans-serif" role="img" aria-label="논리 ERD와 물리 ERD">
+<rect width="360" height="264" rx="12" fill="#f7f7f4"/>
+<text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">같은 회원, 두 개의 도면</text><rect x="12" y="46" width="150" height="150" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="87" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">논리: 회원</text><line x1="12" y1="80" x2="162" y2="80" stroke="#2a5db0"/><text x="24" y="104" font-size="14" fill="#333"># 회원번호</text><text x="24" y="128" font-size="14" fill="#333">이름</text><text x="24" y="152" font-size="14" fill="#333">가입일</text><text x="24" y="176" font-size="14" fill="#333">등급</text><rect x="186" y="46" width="162" height="150" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="267" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">물리: members</text><line x1="186" y1="80" x2="348" y2="80" stroke="#2f7d4a"/><text x="196" y="104" font-size="14" fill="#333">PK id INT</text><text x="196" y="128" font-size="14" fill="#333">name VARCHAR(30) NN</text><text x="196" y="152" font-size="14" fill="#333">joined_on DATE</text><text x="196" y="176" font-size="14" fill="#333">grade CHAR(5)</text><text x="180" y="222" font-size="14" fill="#2f7d4a" text-anchor="middle">+ 인덱스 idx_name(name) · FK 표시</text><text x="180" y="246" font-size="14" font-weight="700" fill="#333" text-anchor="middle">논리 = 무엇을 / 물리 = 어떻게 만들까</text>
+</svg><figcaption>물리 도면에는 영문 테이블명, 데이터 타입·길이, NOT NULL(NN), 키, 인덱스가 붙습니다.</figcaption></figure></div>
+
+
+<div class="duo"><div><p>ERD 표기법도 알아 두면 그림을 읽기 쉽습니다. 피터 첸(Chen) 표기법은 개체를 사각형, 관계를 마름모, 속성을 타원으로 그리는 개념 모델링용 원형입니다. IE(Information Engineering) 표기법은 관계선 끝을 까마귀발(여러 개)과 막대(하나)·원(0, 선택)으로 표현해 실무 도구에서 가장 흔히 씁니다. 바커(Barker) 표기법도 까마귀발을 쓰지만, 필수 참여는 실선·선택 참여는 점선으로 구분하는 것이 특징입니다. 물리 ERD는 주로 IE나 바커 표기로 그리며, 어느 표기가 시험 정답 기준이라고 단정할 근거는 확인하지 못했습니다.</p></div><figure><svg viewBox="0 0 360 268" font-family="sans-serif" role="img" aria-label="Chen, IE, Barker 표기법 비교">
+<rect width="360" height="268" rx="12" fill="#f7f7f4"/>
+<text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">ERD 표기법 세 가지</text><text x="20" y="62" font-size="15" font-weight="700" fill="#333">Chen</text><rect x="80" y="44" width="70" height="34" rx="2" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="115" y="66" font-size="14" fill="#333" text-anchor="middle">고객</text><polygon points="200,44 236,61 200,78 164,61" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="200" y="66" font-size="14" fill="#333" text-anchor="middle">주문</text><rect x="250" y="44" width="70" height="34" rx="2" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="285" y="66" font-size="14" fill="#333" text-anchor="middle">상품</text><line x1="150" y1="61" x2="164" y2="61" stroke="#555" stroke-width="2"/><line x1="236" y1="61" x2="250" y2="61" stroke="#555" stroke-width="2"/><text x="20" y="132" font-size="15" font-weight="700" fill="#333">IE</text><rect x="80" y="114" width="70" height="34" rx="2" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="115" y="136" font-size="14" fill="#333" text-anchor="middle">고객</text><rect x="250" y="114" width="70" height="34" rx="2" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="285" y="136" font-size="14" fill="#333" text-anchor="middle">주문</text><line x1="150" y1="131" x2="250" y2="131" stroke="#555" stroke-width="2"/><line x1="160" y1="121" x2="160" y2="141" stroke="#555" stroke-width="2"/><line x1="166" y1="121" x2="166" y2="141" stroke="#555" stroke-width="2"/><circle cx="228" cy="131" r="5" fill="#fff" stroke="#555" stroke-width="2"/><path d="M236 131 L250 121 M236 131 L250 141" stroke="#555" stroke-width="2"/><text x="200" y="166" font-size="14" fill="#333" text-anchor="middle">막대 둘 = 정확히 하나 / 원+까마귀발 = 0..N</text><text x="20" y="214" font-size="15" font-weight="700" fill="#333">Barker</text><rect x="80" y="196" width="70" height="34" rx="10" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="115" y="218" font-size="14" fill="#333" text-anchor="middle">고객</text><rect x="250" y="196" width="70" height="34" rx="10" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="285" y="218" font-size="14" fill="#333" text-anchor="middle">주문</text><line x1="150" y1="213" x2="200" y2="213" stroke="#555" stroke-width="2" stroke-dasharray="6 4"/><line x1="200" y1="213" x2="236" y2="213" stroke="#555" stroke-width="2"/><path d="M236 213 L250 203 M236 213 L250 223" stroke="#555" stroke-width="2"/><text x="200" y="250" font-size="14" fill="#333" text-anchor="middle">점선 쪽 = 선택 참여 / 실선 쪽 = 필수 참여</text>
+</svg><figcaption>Chen은 관계를 마름모로, IE와 Barker는 선 끝 모양(까마귀발)으로 다수성을 표시합니다. Barker는 선의 실선·점선으로 참여의 필수·선택을 나눕니다.</figcaption></figure></div>
+
+
+<h3>물리 데이터 모델 품질 기준</h3>
+<p><b>정의:</b> 물리 데이터 모델 품질 기준은 완성된 물리 모델이 요구를 정확히, 빠짐없이, 표준에 맞게, 최신 상태로, 모순 없이, 쓸모 있게 표현했는지 확인하는 기준입니다. 수험서에서 흔히 정확성·완전성·준거성·최신성·일관성·활용성 여섯 항목으로 정리합니다.</p>
+<p>이 여섯 항목은 논리 모델 품질 기준(D049에서 다룸)과 이름이 같습니다. 오늘은 같은 기준을 물리 요소에 대입해 “무엇을 확인할지”로 바꿔 봅니다. 다만 물리 데이터 모델 품질 기준만을 정의한 공식 표준 원문은 이번 조사에서 확보하지 못했으므로, 아래 확인 질문은 일반 데이터 품질 기준(ISO/IEC 25012 등)을 물리 모델에 적용한 설명입니다. 직접 출제는 아직 없는 신설 항목이라 이름과 뜻의 짝을 기억하는 수준으로 준비하면 됩니다.</p>
+<table><thead><tr><th>기준</th><th>뜻</th><th>물리 모델 확인 질문(예)</th></tr></thead><tbody><tr><td>정확성</td><td>요구를 사실대로 표현</td><td>금액이 소수점 있는 업무인데 INT로 잡지 않았나?</td></tr><tr><td>완전성</td><td>빠진 것 없이 표현</td><td>필수 컬럼·PK·FK·NOT NULL 제약이 누락되지 않았나?</td></tr><tr><td>준거성</td><td>표준·규칙을 따름</td><td>명명 규칙·표준 도메인·보안 규정을 지켰나?</td></tr><tr><td>최신성</td><td>현재 업무를 반영</td><td>변경된 요구·반정규화 결과가 도면에 반영됐나?</td></tr><tr><td>일관성</td><td>같은 의미는 같게</td><td>같은 고객번호가 테이블마다 다른 타입·길이로 정의되지 않았나?</td></tr><tr><td>활용성</td><td>실제로 쓸모 있음</td><td>주요 조회를 지원하는 인덱스·파티션이 설계됐나?</td></tr></tbody></table>
+<figure><svg viewBox="0 0 360 250" font-family="sans-serif" role="img" aria-label="물리 데이터 모델 품질 기준 6항목">
+<rect width="360" height="250" rx="12" fill="#f7f7f4"/>
+<text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">품질 기준 6항목 — 앞글자로</text><rect x="12" y="46" width="108" height="70" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="66" y="74" font-size="15" font-weight="700" fill="#333" text-anchor="middle">정확성</text><text x="66" y="98" font-size="14" fill="#333" text-anchor="middle">사실대로</text><rect x="126" y="46" width="108" height="70" rx="8" fill="#e6efff" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="74" font-size="15" font-weight="700" fill="#333" text-anchor="middle">완전성</text><text x="180" y="98" font-size="14" fill="#333" text-anchor="middle">빠짐없이</text><rect x="240" y="46" width="108" height="70" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="294" y="74" font-size="15" font-weight="700" fill="#333" text-anchor="middle">준거성</text><text x="294" y="98" font-size="14" fill="#333" text-anchor="middle">표준대로</text><rect x="12" y="130" width="108" height="70" rx="8" fill="#e6efff" stroke="#2f7d4a" stroke-width="2"/><text x="66" y="158" font-size="15" font-weight="700" fill="#333" text-anchor="middle">최신성</text><text x="66" y="182" font-size="14" fill="#333" text-anchor="middle">지금대로</text><rect x="126" y="130" width="108" height="70" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="158" font-size="15" font-weight="700" fill="#333" text-anchor="middle">일관성</text><text x="180" y="182" font-size="14" fill="#333" text-anchor="middle">같은 건 같게</text><rect x="240" y="130" width="108" height="70" rx="8" fill="#e6efff" stroke="#2f7d4a" stroke-width="2"/><text x="294" y="158" font-size="15" font-weight="700" fill="#333" text-anchor="middle">활용성</text><text x="294" y="182" font-size="14" fill="#333" text-anchor="middle">쓸모 있게</text><text x="180" y="232" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">정·완·준·최·일·활</text>
+</svg><figcaption>기준 이름과 뜻의 짝을 기억하고, 물리 요소(타입·제약·명명·인덱스)에 대입해 보는 연습을 하세요.</figcaption></figure>
+
+<p><b>→ 이 장면의 결과물:</b> 구현 정보가 담긴 도면과 점검 질문입니다. 도면이 맞아도 실제로 누가 어떤 테이블을 얼마나 건드리는지는 따로 봐야 합니다.</p>
+<h2>장면 4 — 누가 어떤 테이블을 건드리나요? (CRUD 분석)</h2><div class="point"><b>핵심 한 줄</b>CRUD 분석은 업무 프로세스와 테이블을 행렬로 놓고 각 칸에 생성·읽기·갱신·삭제를 표시해 트랜잭션을 분석하는 기법입니다.</div>
+<h3>CRUD 분석 <span class="tag">기출 4회</span></h3>
+<p><b>정의:</b> CRUD 분석은 데이터베이스 테이블에 변화를 주는 트랜잭션의 CRUD 연산, 즉 Create(생성)·Read(읽기)·Update(갱신)·Delete(삭제)를 기준으로 업무 프로세스와 테이블 사이의 상관관계를 매트릭스(행렬)로 만들어 분석하는 기법입니다. 행이 프로세스, 열이 테이블(또는 그 반대)이고 칸마다 C·R·U·D 문자를 적습니다.</p>
+<p>왜 이런 표를 그릴까요? 프로세스 모델과 데이터 모델은 보통 따로 만들어집니다. 둘을 겹쳐 보지 않으면 “고객을 만드는 화면이 하나도 없다” 같은 구멍이 개발 후반에야 드러납니다. CRUD 매트릭스는 두 모델이 서로 맞물리는지 검증하고, 동시에 어떤 테이블이 가장 자주 쓰이고 어디서 갱신이 몰리는지 보여 줘서 인덱스·반정규화·파티션 결정의 근거가 됩니다. 실무에서 SQL의 INSERT·SELECT·UPDATE·DELETE가 각각 C·R·U·D에 대응합니다.</p>
+<p>매트릭스를 읽는 규칙은 단순합니다. 모든 테이블에는 C가 적어도 하나 있어야 합니다(누가 만들지 않으면 데이터가 생기지 않습니다). 모든 테이블에는 R이 적어도 하나 있어야 합니다(아무도 읽지 않는 데이터는 왜 저장하나요?). 프로세스 행이 비어 있으면 데이터와 무관한 프로세스이거나 누락입니다. 한 테이블 열에 U가 잔뜩 몰려 있으면 동시 갱신 경합 후보이고, R만 많은 테이블은 인덱스·반정규화 후보입니다. CRUD 매트릭스에서 아무도 만들지 않는 테이블은 주인 없는 창고, 모두가 고치는 테이블은 출입문이 하나뿐인 카페예요.</p>
+<table class="tight"><thead><tr><th>프로세스 \ 테이블</th><th>고객</th><th>주문</th><th>결제</th><th>정산</th></tr></thead><tbody><tr><td>주문접수</td><td>R</td><td>C</td><td></td><td></td></tr><tr><td>결제</td><td></td><td>RU</td><td>C</td><td></td></tr><tr><td>배송</td><td></td><td>RU</td><td></td><td></td></tr><tr><td>취소</td><td></td><td>RU</td><td>RU</td><td></td></tr><tr><td>정산</td><td></td><td></td><td>R</td><td>C</td></tr><tr><td>회원정보수정</td><td>RU</td><td></td><td></td><td></td></tr><tr class="hi"><td><b>점검</b></td><td><b>C 없음 → 회원가입 누락?</b></td><td>U 3곳 → 경합 후보</td><td>정상</td><td>R 없음 → 누가 보나?</td></tr></tbody></table>
+<p>위 표에서 고객 열에는 C가 없습니다. 회원가입 프로세스가 빠졌다는 신호입니다. 주문 열에는 결제·배송·취소 세 프로세스가 U를 하므로 같은 주문 행을 동시에 고치려는 경합을 설계 단계에서 따져야 합니다. 정산 열은 만들기만 하고 읽는 프로세스가 없으니 정산 조회 화면이 누락됐을 수 있습니다. 표 하나로 세 가지 설계 질문이 생겼습니다.</p>
+<div class="sql-run" data-db="d059" data-note="생성(C) 프로세스가 하나도 없는 테이블은 무엇일까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="2" spellcheck="false">SELECT tbl FROM crud GROUP BY tbl HAVING NOT BOOL_OR(c);</textarea></div>
+<p>결과는 고객 한 행입니다. HAVING NOT BOOL_OR(c)는 “그 테이블 묶음 안에 c가 참인 행이 하나도 없다”는 조건입니다. 같은 방식으로 BOOL_OR(r)을 바꿔 넣으면 읽는 프로세스가 없는 테이블(정산)도 찾을 수 있습니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>“생성·읽기·갱신·삭제 연산으로 프로세스와 테이블 간 매트릭스를 만들어 트랜잭션을 분석하는 것”을 주고 이름을 고르게 하는 형태가 4회 나왔습니다. 오답은 CASE 분석, 일치 분석, 연관성 분석 같은 그럴듯한 이름입니다. 매트릭스·CRUD 네 글자·트랜잭션 분석이 함께 보이면 CRUD 분석입니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 테이블별 접근 패턴과 누락 후보입니다. 접근 패턴을 알았으니 마지막으로 그 SQL이 DBMS 안에서 실제로 어떤 길로 실행되는지 봅니다.</p>
+<h2>장면 5 — 질의는 실제로 어떻게 실행되나요? (옵티마이저·실행 계획·SQL 튜닝)</h2><div class="point"><b>핵심 한 줄</b>옵티마이저는 같은 결과를 내는 여러 실행 방법 중 가장 효율적인 것을 골라 실행 계획을 만들고, 튜닝은 그 계획을 읽고 원인을 고치는 일입니다.</div>
+<h3>옵티마이저(질의 최적화기)</h3>
+<div class="duo"><div><p><b>정의:</b> 옵티마이저는 사용자가 작성한 SQL을 가장 효율적으로 수행할 실행 계획(접근 경로·조인 순서·조인 방식)을 결정하는 DBMS의 핵심 구성 요소입니다. SQL은 “무엇을” 원하는지만 말하는 선언형 언어이므로, “어떻게” 가져올지는 옵티마이저가 정합니다.</p>
+<p>예를 들어 “VIP 고객의 주문 합계”라는 SQL 하나에도 고객을 먼저 읽을지 주문을 먼저 읽을지, 인덱스를 탈지 전체를 훑을지, 어떤 방식으로 조인할지 조합이 수십 가지입니다. 옵티마이저는 이 후보들을 만들고 비교해 하나를 고릅니다. 트리거 정의 문제에서 “SQL이 효율적으로 수행되도록 최적 경로를 찾는다”는 오답 선지가 나오는데, 이것은 트리거가 아니라 옵티마이저의 설명입니다.</p></div><figure class="mermaid"><img src="../assets/fd7c8bd75d51a548.png" alt="도식" loading="lazy" style="width:531px"><figcaption class="hint">↔ 그림이 넓어요. 옆으로 밀어서 보세요</figcaption><figcaption>옵티마이저는 통계를 근거로 후보 계획의 비용을 비교해 하나를 고릅니다.</figcaption></figure></div>
+
+<h3>규칙 기반(RBO) vs 비용 기반(CBO)</h3>
+<p><b>정의:</b> 규칙 기반 옵티마이저(RBO, Rule Based Optimizer)는 미리 정해진 접근 경로 우선순위 규칙에 따라 계획을 고르는 방식이고, 비용 기반 옵티마이저(CBO, Cost Based Optimizer)는 테이블·인덱스 통계를 이용해 각 후보 계획의 비용(I/O·CPU 등)을 추정하고 가장 낮은 것을 고르는 방식입니다.</p>
+<p>RBO는 “인덱스가 있으면 전체 스캔보다 인덱스”처럼 규칙이 단순해 결과를 예측하기 쉽지만, 데이터 양과 분포를 모르기 때문에 테이블 대부분을 읽어야 하는 조건에서도 인덱스를 고집하는 실수를 합니다. CBO는 데이터 현실을 반영하지만 통계가 낡으면 엉뚱한 계획을 고릅니다. 현재 주요 DBMS는 CBO가 기본이며 Oracle 문서도 RBO를 구식 방식으로 설명합니다. 옵티마이저는 내비게이션이에요. 지도(통계)가 낡으면 정확히 낡은 길로 안내합니다. 그래서 통계를 갱신하는 명령(PostgreSQL의 ANALYZE, Oracle의 DBMS_STATS 등)이 튜닝의 기본 도구입니다.</p>
+<table><thead><tr><th>구분</th><th>규칙 기반(RBO)</th><th>비용 기반(CBO)</th></tr></thead><tbody><tr><td>판단 근거</td><td>정해진 우선순위 규칙</td><td>통계로 추정한 비용</td></tr><tr><td>장점</td><td>예측 가능·단순</td><td>데이터 양·분포 반영</td></tr><tr><td>약점</td><td>데이터 현실 무시</td><td>통계가 낡으면 오판</td></tr><tr><td>현재</td><td>구식(호환용)</td><td>주요 DBMS 기본</td></tr></tbody></table>
+<h3>실행 계획과 힌트</h3>
+<div class="duo"><div><p><b>정의:</b> 실행 계획은 옵티마이저가 선택한 SQL 처리 절차를 트리 모양으로 보여 주는 것입니다. 맨 아래(잎) 노드는 테이블을 읽는 스캔이고, 위로 갈수록 조인·정렬·집계가 쌓이며, 각 노드에는 예상 비용과 예상 행 수가 붙습니다. 힌트는 SQL 안 주석 형태로 옵티마이저에게 특정 인덱스·조인 방식·순서를 쓰도록 지시하는 수단입니다.</p>
+<p>PostgreSQL은 EXPLAIN, Oracle은 EXPLAIN PLAN 등으로 실행 계획을 봅니다. 비용은 임의 단위의 추정치이지 실제 시간이 아니며, 실제 시간까지 재려면 실제로 실행하는 옵션(PostgreSQL의 EXPLAIN ANALYZE)을 씁니다. 힌트 문법은 제품마다 다르고, 옵티마이저의 기본 판단이 대부분 적절하므로 힌트는 통계 갱신과 SQL 수정으로도 안 될 때 쓰는 마지막 수단입니다.</p></div><figure><svg viewBox="0 0 360 340" font-family="sans-serif" role="img" aria-label="실행 계획 트리">
+<rect width="360" height="340" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">실행 계획 트리 읽기</text><path d="M180 140 L180 96" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g13)"/><path d="M96 214 L150 142" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g13)"/><path d="M264 214 L210 142" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d059g13)"/><rect x="90" y="44" width="180" height="50" rx="8" fill="#f1eafa" stroke="#6a3d9a" stroke-width="2"/><text x="180" y="66" font-size="15" font-weight="700" fill="#333" text-anchor="middle">HashAggregate</text><text x="180" y="86" font-size="14" fill="#333" text-anchor="middle">③ 등급별 합계</text><rect x="100" y="116" width="160" height="26" rx="6" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="180" y="134" font-size="14" font-weight="700" fill="#333" text-anchor="middle">② Hash Join</text><rect x="12" y="214" width="168" height="56" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="96" y="238" font-size="15" font-weight="700" fill="#333" text-anchor="middle">① Seq Scan</text><text x="96" y="260" font-size="14" fill="#333" text-anchor="middle">orders (큰 쪽)</text><rect x="190" y="214" width="158" height="56" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="269" y="238" font-size="14" font-weight="700" fill="#333" text-anchor="middle">① Hash ← Seq Scan</text><text x="269" y="260" font-size="14" fill="#333" text-anchor="middle">customers (작은 쪽)</text><text x="180" y="300" font-size="14" font-weight="700" fill="#333" text-anchor="middle">아래(①)부터 실행 → 위로 결과 전달</text><text x="180" y="322" font-size="14" fill="#333" text-anchor="middle">위 노드 비용 = 아래 노드 비용 포함</text>
+</svg><figcaption>실행 계획은 들여쓰기가 깊은 줄(잎)부터 읽습니다. 아래 SQL 상자의 실제 EXPLAIN 출력과 같은 모양입니다.</figcaption></figure></div>
+
+
+<div class="sql-run" data-db="d059" data-note="등급별 매출을 구할 때 옵티마이저는 어떤 조인 방식을 고를까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="5" spellcheck="false">EXPLAIN (COSTS OFF)
+SELECT c.grade, SUM(o.amount)
+FROM customers c JOIN orders o ON o.customer_id=c.id
+GROUP BY c.grade;</textarea></div>
+<p>이 환경에서는 HashAggregate 아래 Hash Join, 그 아래 orders의 Seq Scan과 customers를 해시 테이블로 올리는 Hash 노드가 나옵니다. 두 테이블 전체를 등호 조건으로 붙이는 대량 조인이라 해시 조인이 선택된 것입니다. 맨 앞에 <code>SET enable_hashjoin=off; SET enable_nestloop=off;</code>를 붙여 다시 실행하면 Merge Join이 나오는데, 이때도 조인 결과(등급별 합계)는 같습니다. 조인 방식은 결과가 아니라 비용만 바꿉니다.</p>
+<h3>튜닝 절차와 인덱스 활용·미활용 조건</h3>
+<div class="duo"><div><p><b>정의:</b> SQL 성능 튜닝은 느린 SQL을 찾아 실행 계획으로 원인을 확인하고, 통계·인덱스·SQL 문장·조인 방식을 고친 뒤 다시 측정하는 반복 과정입니다. 순서는 측정 → 실행 계획 확인 → 원인 분석 → 수정 → 재측정입니다.</p>
+<p>원인 중 가장 흔한 것은 “인덱스가 있는데 못 쓰는” 경우입니다. 인덱스는 컬럼의 원래 값으로 정렬된 색인이므로, WHERE 절에서 그 컬럼을 가공하면 옵티마이저는 색인을 쓸 수 없습니다. UPPER(name)·SUBSTR·날짜 함수 같은 함수 적용, 컬럼에 대한 산술 연산(price*1.1 > …), 타입이 다른 값과의 비교로 생기는 묵시적 형변환, 앞에 %가 붙은 LIKE '%김', 부정 조건(<>, NOT IN), 그리고 “값이 있으면 그 조건, 없으면 전체”를 한 문장에 넣은 (col = :x OR :x IS NULL) 같은 만능 조건이 대표적입니다. 컬럼에 함수를 씌우면 도서관 색인에서 “김” 대신 “김의 대문자 변환”을 찾으라는 셈이라 사서가 서가를 통째로 돌아요.</p>
+<p>해결은 가공을 컬럼 반대편(상수 쪽)으로 옮기거나, 가공된 값 자체로 만든 함수 기반 인덱스를 두는 것입니다. 또 조건이 테이블 대부분을 고르는(선택도가 나쁜) 경우에는 인덱스보다 전체 스캔이 오히려 빠르므로 옵티마이저가 인덱스를 안 쓴다고 해서 늘 잘못은 아닙니다. 여러 컬럼 결합 인덱스는 앞쪽 컬럼이 조건에 있어야 효율적으로 쓰입니다.</p></div><figure><svg viewBox="0 0 360 328" font-family="sans-serif" role="img" aria-label="인덱스 활용과 미활용 조건">
+<rect width="360" height="328" rx="12" fill="#f7f7f4"/>
+<text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">인덱스를 쓰는 조건 vs 못 쓰는 조건</text><text x="91" y="58" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">쓴다 (원래 값 비교)</text><text x="269" y="58" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">못 쓴다 (가공·우회)</text><rect x="12" y="72" width="158" height="44" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="91" y="100" font-size="14" fill="#333" text-anchor="middle">name = 'kim42'</text><rect x="190" y="72" width="158" height="44" rx="8" fill="#fbe9e7" stroke="#b03a2e" stroke-width="2"/><text x="269" y="100" font-size="14" fill="#333" text-anchor="middle">UPPER(name) = 'KIM42'</text><rect x="12" y="128" width="158" height="44" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="91" y="156" font-size="14" fill="#333" text-anchor="middle">price > 1000/1.1</text><rect x="190" y="128" width="158" height="44" rx="8" fill="#fbe9e7" stroke="#b03a2e" stroke-width="2"/><text x="269" y="156" font-size="14" fill="#333" text-anchor="middle">price*1.1 > 1000</text><rect x="12" y="184" width="158" height="44" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="91" y="212" font-size="14" fill="#333" text-anchor="middle">name LIKE '김%'</text><rect x="190" y="184" width="158" height="44" rx="8" fill="#fbe9e7" stroke="#b03a2e" stroke-width="2"/><text x="269" y="212" font-size="14" fill="#333" text-anchor="middle">name LIKE '%김'</text><rect x="12" y="240" width="158" height="44" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="91" y="268" font-size="14" fill="#333" text-anchor="middle">col = :x</text><rect x="190" y="240" width="158" height="44" rx="8" fill="#fbe9e7" stroke="#b03a2e" stroke-width="2"/><text x="269" y="268" font-size="14" fill="#333" text-anchor="middle">col = :x OR :x IS NULL</text><text x="180" y="310" font-size="14" font-weight="700" fill="#333" text-anchor="middle">해결: 가공을 상수 쪽으로 · 함수 기반 인덱스</text>
+</svg><figcaption>왼쪽은 인덱스의 정렬된 원래 값으로 바로 찾을 수 있고, 오른쪽은 모든 행을 가공해 봐야 해서 전체 스캔으로 갑니다.</figcaption></figure></div>
+
+
+<div class="sql-run" data-db="d059" data-note="같은 고객을 찾는데 컬럼에 UPPER를 씌우면 계획이 어떻게 바뀔까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="3" spellcheck="false">EXPLAIN (COSTS OFF) SELECT * FROM customers WHERE name='kim42';
+EXPLAIN (COSTS OFF) SELECT * FROM customers WHERE UPPER(name)='KIM42';</textarea></div>
+<p>첫 번째는 Index Scan using customers_name, 두 번째는 Seq Scan on customers와 Filter: upper(name)입니다. 결과 행은 같아도 두 번째는 5,000행을 모두 읽어 대문자로 바꿔 본 뒤 고릅니다. <code>CREATE INDEX ON customers(UPPER(name));</code>를 앞에 붙여 다시 실행하면 함수 기반 인덱스로 두 번째도 인덱스를 탑니다.</p>
+<h3>물리 조인 3종 — 중첩 반복·정렬 합병·해시</h3>
+<p><b>정의:</b> 물리적 조인은 옵티마이저가 두 테이블을 실제로 결합할 때 내부적으로 고르는 처리 방식입니다. 중첩 반복 조인(Nested Loop), 정렬 합병 조인(Sort Merge), 해시 조인(Hash Join) 세 가지가 있습니다. SQL에 쓰는 내부·외부·교차·셀프 조인은 논리적 조인으로, “무엇을 결합하나”의 층이고 물리 조인은 “어떻게 결합하나”의 층입니다.</p>
+<p><b>중첩 반복 조인</b>은 바깥(선행) 테이블에서 한 행을 읽을 때마다 안쪽 테이블에서 짝을 찾는 이중 반복문 방식입니다. 안쪽 테이블의 조인 컬럼에 인덱스가 있고 바깥에서 읽는 행이 적을 때 가장 빠르며, 첫 결과를 빨리 돌려줍니다. 반대로 바깥 행이 많으면 안쪽 탐색이 그만큼 반복되어 급격히 느려집니다.</p>
+<div class="steps" data-title="B · 중첩 반복 조인 (고객 42의 주문)">
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="바깥 한 행 읽기">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">바깥 한 행 읽기</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">바깥: customers</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">id 42 한 행 (PK 인덱스)</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">안쪽: orders</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">아직 접근 전</text>
+</svg><figcaption>선행 테이블에서 조건에 맞는 행을 하나 꺼냅니다.</figcaption></figure>
+<p class="cap">선행 테이블에서 조건에 맞는 행을 하나 꺼냅니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="안쪽 인덱스 조회">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">안쪽 인덱스 조회</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">바깥 행</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">id 42</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">안쪽 orders_customer 인덱스</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">customer_id=42 위치 4곳</text>
+</svg><figcaption>안쪽 테이블은 인덱스로 짝만 콕 집어 찾습니다.</figcaption></figure>
+<p class="cap">안쪽 테이블은 인덱스로 짝만 콕 집어 찾습니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="짝 결합">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">짝 결합</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결합 결과</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">42 + 주문 4건</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결과 전달</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">첫 행부터 바로 반환</text>
+</svg><figcaption>찾는 즉시 결과를 내보낼 수 있습니다.</figcaption></figure>
+<p class="cap">찾는 즉시 결과를 내보낼 수 있습니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="다음 바깥 행">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">다음 바깥 행</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">바깥 남은 행</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">없음 (1행뿐)</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">반복 횟수</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">바깥 행 수만큼</text>
+</svg><figcaption>바깥이 1만 행이면 안쪽 탐색도 1만 번입니다.</figcaption></figure>
+<p class="cap">바깥이 1만 행이면 안쪽 탐색도 1만 번입니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="정리">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">정리</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">유리</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">바깥 소량 + 안쪽 인덱스</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">불리</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">바깥 대량·안쪽 인덱스 없음</text>
+</svg><figcaption>고객 한 명 조회 같은 화면에 어울립니다.</figcaption></figure>
+<p class="cap">고객 한 명 조회 같은 화면에 어울립니다.</p></div>
+</div>
+<div class="sql-run" data-db="d059" data-note="고객 한 명의 주문을 붙일 때는 어떤 조인 방식이 나올까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="5" spellcheck="false">EXPLAIN (COSTS OFF)
+SELECT c.name, o.amount
+FROM customers c JOIN orders o ON o.customer_id=c.id
+WHERE c.id=42;</textarea></div>
+<p>이 환경에서는 Nested Loop가 나오고, 바깥은 customers_pkey로 고객 한 명을, 안쪽은 orders_customer 인덱스로 그 고객의 주문을 찾습니다. 앞의 등급별 합계와 같은 두 테이블인데도 읽는 양이 달라지자 조인 방식이 바뀌었습니다. 조인 방식은 테이블 이름이 아니라 필터 뒤 예상 행 수가 좌우합니다.</p>
+<p><b>해시 조인</b>은 두 테이블 중 작은 쪽을 읽어 조인 키로 메모리에 해시 테이블을 만들고(빌드), 큰 쪽을 한 행씩 읽으며 해시 테이블에서 짝을 찾는(프로브) 방식입니다. 대량 데이터의 등가(=) 조인에 강하고 인덱스가 없어도 됩니다. 대신 등호 조건에서만 쓸 수 있고, 작은 쪽이 메모리에 들어가지 않으면 디스크를 오가며 느려집니다.</p>
+<div class="steps" data-title="C · 해시 조인 (등급별 매출)">
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="빌드: 작은 쪽 읽기">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">빌드: 작은 쪽 읽기</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">customers 5,000행</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">id로 해시 버킷 배정</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">메모리 해시 테이블</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">버킷 채우는 중</text>
+</svg><figcaption>작은 테이블 전체로 해시 테이블을 만듭니다.</figcaption></figure>
+<p class="cap">작은 테이블 전체로 해시 테이블을 만듭니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="프로브 시작">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">프로브 시작</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">orders 한 행</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">customer_id=42</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">해시(42) 버킷</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">고객 42 즉시 발견</text>
+</svg><figcaption>큰 테이블은 한 행씩 읽어 버킷만 확인합니다.</figcaption></figure>
+<p class="cap">큰 테이블은 한 행씩 읽어 버킷만 확인합니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="결합 반복">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">결합 반복</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">orders 20,000행</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">각각 버킷 1회 확인</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">결합 결과</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">주문 + 고객 등급</text>
+</svg><figcaption>인덱스 없이도 등호 짝을 빠르게 찾습니다.</figcaption></figure>
+<p class="cap">인덱스 없이도 등호 짝을 빠르게 찾습니다.</p></div>
+<div class="step"><figure><svg viewBox="0 0 360 202" font-family="sans-serif" role="img" aria-label="끝">
+<rect width="360" height="202" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="29" font-size="16" font-weight="700" fill="#333" text-anchor="middle">끝</text><rect x="16" y="46" width="328" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="69" font-size="15" font-weight="700" fill="#333" text-anchor="middle">유리</text><text x="180" y="91" font-size="14" fill="#333" text-anchor="middle">대량 · 등가 조인</text><rect x="16" y="118" width="328" height="58" rx="8" fill="#e9f6ec" stroke="#2a5db0" stroke-width="2"/><text x="180" y="141" font-size="15" font-weight="700" fill="#333" text-anchor="middle">불리</text><text x="180" y="163" font-size="14" fill="#333" text-anchor="middle">부등 조건 · 메모리 부족</text>
+</svg><figcaption>범위 조건(<, BETWEEN) 조인에는 쓸 수 없습니다.</figcaption></figure>
+<p class="cap">범위 조건(<, BETWEEN) 조인에는 쓸 수 없습니다.</p></div>
+</div>
+<p><b>정렬 합병 조인</b>은 두 테이블을 조인 키로 정렬한 뒤, 두 정렬 목록을 위에서부터 나란히 훑으며 짝을 맞추는 방식입니다. 이미 인덱스로 정렬된 상태로 읽을 수 있거나 결과도 정렬이 필요할 때 유리하고, 해시 조인과 달리 범위(부등) 조건 조인에도 쓸 수 있습니다. 정렬 자체의 비용이 크다는 것이 약점입니다.</p>
+<table class="tight"><thead><tr><th>방식</th><th>동작</th><th>유리한 상황</th><th>제약·약점</th></tr></thead><tbody><tr><td>중첩 반복</td><td>바깥 한 행마다 안쪽 탐색</td><td>소량 + 안쪽 인덱스, 첫 행 빨리</td><td>바깥 대량이면 급격히 느림</td></tr><tr><td>정렬 합병</td><td>양쪽 정렬 후 나란히 훑기</td><td>이미 정렬됨, 부등 조인</td><td>정렬 비용</td></tr><tr><td>해시</td><td>작은 쪽 해시 테이블, 큰 쪽 탐색</td><td>대량 등가 조인, 인덱스 없음</td><td>등호만, 메모리 필요</td></tr></tbody></table>
+<div class="trap">교차 조인·외부 조인·셀프 조인은 “논리적 조인”입니다. “옵티마이저가 고르는 물리적 조인 방식”을 묻는 문제에 교차 조인이 섞여 있으면 층이 다른 오답입니다.</div>
+<h3>부분 범위 처리</h3>
+<div class="duo"><div><p><b>정의:</b> 부분 범위 처리는 조건에 맞는 전체 결과를 다 만들지 않고, 사용자가 당장 필요로 하는 앞부분(예: 첫 화면 10건)만 먼저 처리해 돌려주는 방식입니다. 게시판·주문 목록처럼 첫 페이지만 보는 화면의 응답 시간을 크게 줄입니다.</p>
+<p>핵심은 “앞 N건만 필요하다”는 사실을 DBMS에 알려 주는 것입니다. LIMIT·FETCH FIRST·TOP 같은 구문이 그 신호이고, 정렬 기준 컬럼에 인덱스가 있으면 옵티마이저는 전체를 정렬하지 않고 인덱스 순서대로 읽다가 N건에서 멈춥니다. 반대로 정렬 기준에 인덱스가 없으면 결국 전부 읽어 정렬해야 하므로 LIMIT만으로는 효과가 작습니다. 게시판 1페이지를 위해 10만 건을 다 정렬하는 건 첫 장만 보여 주려고 책 전체를 제본하는 일입니다.</p></div><figure><svg viewBox="0 0 360 232" font-family="sans-serif" role="img" aria-label="부분 범위 처리 비교">
+<rect width="360" height="232" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d059g24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="28" font-size="16" font-weight="700" fill="#333" text-anchor="middle">최근 주문 10건 가져오기</text><rect x="12" y="46" width="158" height="140" rx="8" fill="#fbe9e7" stroke="#b03a2e" stroke-width="2"/><text x="91" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">인덱스 없는 정렬</text><text x="91" y="96" font-size="14" fill="#333" text-anchor="middle">20,000행 전부 읽기</text><text x="91" y="120" font-size="14" fill="#333" text-anchor="middle">→ 전부 정렬</text><text x="91" y="144" font-size="14" fill="#333" text-anchor="middle">→ 앞 10건</text><text x="91" y="170" font-size="14" font-weight="700" fill="#333" text-anchor="middle">Sort + Seq Scan</text><rect x="190" y="46" width="158" height="140" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="269" y="70" font-size="15" font-weight="700" fill="#333" text-anchor="middle">인덱스 순서 읽기</text><text x="269" y="96" font-size="14" fill="#333" text-anchor="middle">최신부터 인덱스로</text><text x="269" y="120" font-size="14" fill="#333" text-anchor="middle">→ 10건 읽고 멈춤</text><text x="269" y="144" font-size="14" fill="#333" text-anchor="middle">→ 정렬 없음</text><text x="269" y="170" font-size="14" font-weight="700" fill="#333" text-anchor="middle">Index Scan Backward</text><text x="180" y="214" font-size="14" font-weight="700" fill="#333" text-anchor="middle">LIMIT + 정렬 컬럼 인덱스 = 부분 범위 처리</text>
+</svg><figcaption>왼쪽은 모든 행을 정렬해야 첫 10건이 확정되고, 오른쪽은 이미 정렬된 인덱스를 따라 10건만 읽고 멈춥니다.</figcaption></figure></div>
+
+
+<div class="sql-run" data-db="d059" data-note="둘 다 10건만 달라고 했는데 계획이 같을까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="3" spellcheck="false">EXPLAIN (COSTS OFF) SELECT * FROM orders ORDER BY amount DESC LIMIT 10;
+EXPLAIN (COSTS OFF) SELECT * FROM orders ORDER BY ordered_on DESC LIMIT 10;</textarea></div>
+<p>amount에는 인덱스가 없어 Limit 아래 Sort와 Seq Scan이 나오고, ordered_on에는 인덱스가 있어 Limit 아래 Index Scan Backward 하나만 나옵니다. 같은 LIMIT 10이라도 정렬 기준에 인덱스가 있어야 진짜로 앞부분만 읽고 멈출 수 있습니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>옵티마이저·실행 계획·조인 방식은 아직 정의를 직접 묻는 기출이 적고(트리거·카탈로그 문항의 선지로 2회 스침) 신설 세세항목입니다. “SQL이 효율적으로 수행되도록 최적 경로를 찾는 것”은 옵티마이저, “논리적 조인 vs 물리적 조인” 구분, 조인 3종의 유리한 상황 정도를 짝으로 준비하세요.</div>
+<p><b>→ 이 장면의 결과물:</b> 측정 → 실행 계획 → 원인(통계·인덱스 가공·조인 방식·부분 범위) → 수정 → 재측정의 튜닝 루프입니다. 이제 지난 범위의 오답을 다시 점검합니다.</p>
+<h2>6. 오답 복습 — 다섯 개의 가르는 질문</h2><div class="point"><b>핵심 한 줄</b>예전에 틀린 짝을 오늘 다시 한 번씩 가릅니다.</div>
+<p>오늘 다시 볼 다섯 개념은 정렬 복잡도(두 번), NULL 비교, 관계 대수 연산자, 형상 관리 활동입니다. 모두 비슷한 이름끼리 바꿔치기하는 함정에서 틀렸던 항목이라 “무엇으로 가르나”를 한 줄씩 정리합니다.</p>
+<p><b>정렬 시간 복잡도</b>는 평균과 최악을 따로 기억해야 합니다. 버블·선택·삽입 정렬은 평균도 최악도 O(n²)입니다. 퀵 정렬은 평균 O(n log n)이지만 피벗이 계속 한쪽 끝으로 잡히면 최악 O(n²)으로 떨어집니다. 힙·병합 정렬은 평균·최악 모두 O(n log n)입니다. 최선은 또 다릅니다. 삽입 정렬은 이미 정렬된 입력이면 한 번씩만 비교하고 끝나 O(n)에 가깝지만, 선택 정렬은 매번 남은 원소 중 최솟값을 끝까지 찾아야 하므로 정렬된 입력이어도 비교 횟수가 줄지 않습니다.</p>
+<p><b>NULL과의 비교</b>는 참도 거짓도 아닌 UNKNOWN을 냅니다. 그래서 “컬럼 = NULL”은 어떤 행에서도 참이 되지 않으며 NULL 행을 찾으려면 IS NULL을 써야 합니다. 다만 OR로 묶인 다른 조건이 참이면 “참 OR 알 수 없음 = 참”이라 그 행은 남습니다. WHERE는 참인 행만 통과시킨다는 규칙과 3값 논리를 함께 적용하세요.</p>
+<p><b>관계 대수</b>의 연산자는 두 무리로 나뉩니다. 일반 집합 연산자는 합집합·교집합·차집합·카티션 프로덕트로 수학 집합 연산을 릴레이션에 적용한 것입니다. 순수 관계 연산자는 셀렉트(σ)·프로젝트(π)·조인(⋈)·디비전(÷)으로 릴레이션의 구조(튜플·속성)를 이용하는 연산입니다. 카티션 프로덕트는 이름이 낯설어도 일반 집합 쪽입니다.</p>
+<p><b>형상 관리 활동</b>은 순서로 가릅니다. 형상 식별은 관리 대상을 정하고 이름을 붙이는 일, 형상 통제는 변경 요청을 검토·승인해 베이스라인 변경을 통제하는 일(반영 전), 형상 감사는 승인된 대로 변경이 반영됐는지 베이스라인과 대조해 검증하는 일(반영 후), 형상 기록(상태 보고)은 변경 내용과 상태를 기록·보고하는 일입니다.</p>
+<table><thead><tr><th>개념</th><th>가르는 질문</th><th>기억 단서</th></tr></thead><tbody><tr><td>정렬 평균·최악</td><td>퀵의 최악이 끼어 있나?</td><td>버블·선택·삽입 = n² / 힙·병합 = n log n / 퀵은 평균만 n log n</td></tr><tr><td>정렬 최선</td><td>정렬된 입력에서 비교가 줄어드나?</td><td>삽입은 줄고 선택은 안 줄어든다</td></tr><tr><td>= NULL</td><td>NULL 행이 참이 되나?</td><td>= NULL은 항상 UNKNOWN, OR의 다른 쪽이 참이면 통과</td></tr><tr><td>관계 대수</td><td>릴레이션 구조를 쓰나?</td><td>순수 = σ π ⋈ ÷ / 집합 = ∪ ∩ − ×</td></tr><tr><td>형상 통제 vs 감사</td><td>반영 전인가 후인가?</td><td>통제 = 승인(전) / 감사 = 검증(후)</td></tr></tbody></table>
+<p><b>→ 이 장면의 결과물:</b> 다섯 개의 가르는 질문입니다. 마지막으로 오늘 전체를 한 장에 묶고 확인 문제를 풉니다.</p>
+<h2>7. 한 장 정리와 확인 문제</h2><div class="point"><b>핵심 한 줄</b>빨라지려고 중복하면 맞춰 둘 책임이 생기고, 구조를 바꾸기 전에 실행 계획부터 봅니다.</div>
+<table><thead><tr><th>장면·하는 일</th><th>시험 개념</th><th>결과물</th></tr></thead><tbody><tr><td>반정규화 여부 판단</td><td>반정규화 정의 · 정규화와의 트레이드오프</td><td>대안 검토 후 결정, 동기화 책임</td></tr><tr><td>중복 모양 고르기</td><td>병합 · 분할 · 중복 테이블(집계·진행·특정 부분) · 중복/파생/이력 컬럼 · 중복 관계</td><td>기법별 이득과 대가</td></tr><tr><td>도면 점검</td><td>물리 ERD · 표기법 · 품질 기준 6항목</td><td>구현 정보가 담긴 도면</td></tr><tr><td>접근 패턴 확인</td><td>CRUD 분석 매트릭스</td><td>누락·경합 후보</td></tr><tr><td>실행 경로 조정</td><td>옵티마이저(RBO·CBO) · 실행 계획 · 조인 3종 · 인덱스 미활용 · 부분 범위</td><td>튜닝 루프</td></tr></tbody></table>
+<div class="memo">반정규화 = 정규화 후 · 의도적 · 성능 / 대가는 동기화. 중복 테이블 = 집계·진행·특정 부분(빌드 X). 매트릭스로 트랜잭션 분석 = CRUD. 논리 조인은 무엇을, 물리 조인은 어떻게. 중첩 반복 = 소량+인덱스, 해시 = 대량+등호, 정렬 합병 = 정렬+부등 가능.</div>
+<p><small>참고: <a href="https://www.postgresql.org/docs/current/planner-optimizer.html">PostgreSQL 플래너·옵티마이저</a> · <a href="https://www.postgresql.org/docs/current/using-explain.html">EXPLAIN 사용</a> · <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/query-optimizer-concepts.html">Oracle 옵티마이저 개념</a> · <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/joins.html">Oracle 조인 방식</a> · <a href="https://use-the-index-luke.com/sql/partial-results/top-n-queries">Top-N 질의</a> · <a href="https://iso25000.com/index.php/en/iso-25000-standards/iso-25012">ISO/IEC 25012</a>.</small></p>
+<h3>확인 문제 · 새 범위 3 + 누적 1 + 재확인 5</h3><ol class="quiz">
+<li>쇼핑몰의 월 매출 조회가 느려 반정규화를 하기로 했다. 다음 중 반정규화 기법 가운데 <b>‘중복 테이블 추가’에 해당하지 않는 것</b>은?<label class="opt"><input type="radio" name="D059-q1" value="1">① 일별 매출 합계를 따로 저장하는 집계 테이블</label><label class="opt"><input type="radio" name="D059-q1" value="2">② 배송 단계 변화를 추적하는 진행 테이블</label><label class="opt"><input type="radio" name="D059-q1" value="3">③ 최근 3개월 주문만 복사해 둔 테이블</label><label class="opt"><input type="radio" name="D059-q1" value="4">④ 늘 함께 조회되는 회원과 회원 상세를 한 테이블로 합치기</label></li>
+<li>업무 프로세스(주문접수·결제·배송·취소·정산)와 테이블(고객·주문·결제·정산)로 생성·읽기·갱신·삭제 매트릭스를 그렸더니, 고객 테이블 열에는 R과 U만 있고 C가 하나도 없었다. 가장 적절한 판단은?<label class="opt"><input type="radio" name="D059-q2" value="1">① 고객을 생성하는 프로세스가 누락됐는지 확인한다</label><label class="opt"><input type="radio" name="D059-q2" value="2">② 고객 테이블은 반정규화 대상이다</label><label class="opt"><input type="radio" name="D059-q2" value="3">③ 고객 테이블에 인덱스를 추가해야 한다</label><label class="opt"><input type="radio" name="D059-q2" value="4">④ 고객 테이블은 제3정규형이 아니다</label></li>
+<li>고객번호로 고객 한 명을 찾은 뒤, 그 고객의 주문 20건을 주문 테이블(고객번호에 인덱스 있음)과 조인한다. 옵티마이저가 고르기에 가장 어울리는 <b>물리적 조인 방식</b>은?<label class="opt"><input type="radio" name="D059-q3" value="1">① 중첩 반복 조인(Nested Loop)</label><label class="opt"><input type="radio" name="D059-q3" value="2">② 해시 조인</label><label class="opt"><input type="radio" name="D059-q3" value="3">③ 정렬 합병 조인</label><label class="opt"><input type="radio" name="D059-q3" value="4">④ 교차 조인</label></li>
+<li>영업팀에게 고객 테이블의 이름·등급만 보여 주고 연락처는 감추되, 원본 테이블은 한 벌만 유지하려 한다. 가장 알맞은 객체는?<label class="opt"><input type="radio" name="D059-q4" value="1">① 인덱스</label><label class="opt"><input type="radio" name="D059-q4" value="2">② 뷰</label><label class="opt"><input type="radio" name="D059-q4" value="3">③ 클러스터</label><label class="opt"><input type="radio" name="D059-q4" value="4">④ 트리거</label></li>
+<li>입력 크기가 n일 때 <b>평균과 최악 시간 복잡도가 모두 O(n²)</b>인 정렬만 모은 것은?<label class="opt"><input type="radio" name="D059-q5" value="1">① 퀵 정렬, 병합 정렬</label><label class="opt"><input type="radio" name="D059-q5" value="2">② 버블 정렬, 선택 정렬</label><label class="opt"><input type="radio" name="D059-q5" value="3">③ 힙 정렬, 병합 정렬</label><label class="opt"><input type="radio" name="D059-q5" value="4">④ 삽입 정렬, 퀵 정렬</label></li>
+<li>재고 테이블의 재고 값이 2600, 3000, 3400, 4000, NULL인 5행이 있다. <code>SELECT * FROM 재고 WHERE 재고 BETWEEN 2500 AND 3500 OR 재고 = NULL;</code>이 반환하는 행 수는?<label class="opt"><input type="radio" name="D059-q6" value="1">① 0행</label><label class="opt"><input type="radio" name="D059-q6" value="2">② 2행</label><label class="opt"><input type="radio" name="D059-q6" value="3">③ 3행</label><label class="opt"><input type="radio" name="D059-q6" value="4">④ 4행</label></li>
+<li>관계 대수에서 <b>순수 관계 연산자</b>만 모은 것은?<label class="opt"><input type="radio" name="D059-q7" value="1">① 합집합, 교집합, 차집합</label><label class="opt"><input type="radio" name="D059-q7" value="2">② 셀렉트(σ), 프로젝트(π), 조인(⋈), 디비전(÷)</label><label class="opt"><input type="radio" name="D059-q7" value="3">③ 합집합, 카티션 프로덕트, 셀렉트</label><label class="opt"><input type="radio" name="D059-q7" value="4">④ 프로젝트, 조인, 교집합</label></li>
+<li>정렬 알고리즘의 시간 복잡도 설명으로 <b>옳지 않은 것</b>은?<label class="opt"><input type="radio" name="D059-q8" value="1">① 삽입 정렬은 이미 정렬된 입력에서 비교가 O(n)에 가깝다</label><label class="opt"><input type="radio" name="D059-q8" value="2">② 선택 정렬은 입력이 이미 정렬돼 있어도 비교 횟수가 줄지 않는다</label><label class="opt"><input type="radio" name="D059-q8" value="3">③ 퀵 정렬의 평균 시간 복잡도는 O(n log n)이다</label><label class="opt"><input type="radio" name="D059-q8" value="4">④ 선택 정렬은 입력이 이미 정렬돼 있으면 O(n)에 끝난다</label></li>
+<li>소프트웨어 변경이 <b>승인된 대로 반영됐는지 베이스라인과 대조해 검증</b>하는 형상 관리 활동은?<label class="opt"><input type="radio" name="D059-q9" value="1">① 형상 식별</label><label class="opt"><input type="radio" name="D059-q9" value="2">② 형상 통제</label><label class="opt"><input type="radio" name="D059-q9" value="3">③ 형상 감사</label><label class="opt"><input type="radio" name="D059-q9" value="4">④ 형상 기록(상태 보고)</label></li>
+</ol><div class="answer-bar" data-id="D059" data-n="9"><code></code><button type="button">답안 복사</button></div><p><small>고른 뒤 <b>답안 복사</b> → 디스코드 공부 채널에 붙여넣기 하면 돼요.</small></p>
+<p>답장: 정처기 D059: 1)번호 2)번호 3)번호 4)번호 5)번호 6)번호 7)번호 8)번호 9)번호</p>
+<p class="meta"><a href="2026-12-02-R13.html">← R13</a>  </p>
+<script>
+document.querySelectorAll('.answer-bar').forEach(bar=>{
+  const id=bar.dataset.id,n=+bar.dataset.n,out=bar.querySelector('code'),btn=bar.querySelector('button');
+  const text=()=>'정처기 '+id+': '+Array.from({length:n},(_,i)=>{const c=document.querySelector('input[name="'+id+'-q'+(i+1)+'"]:checked');return (i+1)+')'+(c?c.value:'?')}).join(' ');
+  document.querySelectorAll('input[name^="'+id+'-q"]').forEach(r=>r.addEventListener('change',()=>{out.textContent=text()}));
+  out.textContent=text();
+  btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
+});
+</script>
+
+<script type="module">
+// SQL 실습 상자: text/plain sql-seed 스크립트(data-db=이름)에 스키마·데이터
+//              .sql-run(data-db=이름, data-note=예상 질문) 안의 textarea에 쿼리
+// 처음 실행할 때 PGlite(브라우저 안 PostgreSQL)를 불러와 seed를 넣는다. 실행할 때마다 seed 상태에서 다시 시작한다.
+const PG = 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.5.15/dist/index.js';
+let mod = null;
+async function freshDb(name){
+  mod = mod || await import(PG);
+  const db = new mod.PGlite();
+  const seed = document.querySelector('script.sql-seed[data-db="'+name+'"]');
+  if (seed) await db.exec(seed.textContent);
+  return db;
+}
+const esc = v => v===null ? '<i class="null">NULL</i>' : String(v).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function table(r){
+  if (!r.fields || !r.fields.length) return '<p class="sql-msg">'+(r.affectedRows!=null ? r.affectedRows+'행이 바뀌었어요.' : '실행 완료')+'</p>';
+  const h = r.fields.map(f=>'<th>'+esc(f.name)+'</th>').join('');
+  const b = r.rows.map(row=>'<tr>'+r.fields.map(f=>'<td>'+esc(row[f.name])+'</td>').join('')+'</tr>').join('');
+  return '<table class="tight sql-out"><tr>'+h+'</tr>'+b+'</table><p class="sql-msg">'+r.rows.length+'행</p>';
+}
+document.querySelectorAll('.sql-run').forEach(box=>{
+  const ta = box.querySelector('textarea'), orig = ta.value;
+  ta.rows = Math.max(3, orig.split('\n').length + 1); ta.spellcheck = false;
+  const bar = document.createElement('div'); bar.className='sql-bar';
+  const run = document.createElement('button'); run.type='button'; run.textContent='▶ 실행';
+  const reset = document.createElement('button'); reset.type='button'; reset.textContent='원래 쿼리';
+  const out = document.createElement('div'); out.className='sql-result';
+  if (box.dataset.note) { const n=document.createElement('p'); n.className='sql-note'; n.textContent='먼저 예상해 보세요: '+box.dataset.note; box.insertBefore(n, ta); }
+  bar.append(run, reset); box.append(bar, out);
+  reset.onclick = ()=>{ ta.value = orig; out.innerHTML=''; };
+  run.onclick = async ()=>{
+    run.disabled = true; out.innerHTML = '<p class="sql-msg">'+(mod?'실행 중…':'처음 한 번은 DB 엔진을 불러와요(몇 초)…')+'</p>';
+    try {
+      const db = await freshDb(box.dataset.db);
+      const rs = await db.exec(ta.value);
+      out.innerHTML = rs.filter(r=>r.fields && r.fields.length).map(table).join('') || table(rs[rs.length-1]||{});
+      db.close();
+    } catch(e) { out.innerHTML = '<p class="sql-err">오류: '+esc(e.message)+'</p>'; }
+    run.disabled = false;
+  };
+  ta.addEventListener('keydown', e=>{ if ((e.ctrlKey||e.metaKey) && e.key==='Enter') run.click(); });
+});
+</script>
+<script>
+// 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
+document.querySelectorAll('.steps').forEach(box=>{
+  const st=[...box.querySelectorAll(':scope > .step')]; let i=0, timer=null;
+  const head=document.createElement('div'); head.className='steps-head';
+  head.innerHTML='<b>'+(box.dataset.title||'단계별로 보기')+'</b><span class="steps-dots"></span>';
+  const dots=head.querySelector('.steps-dots');
+  st.forEach((_,k)=>{const d=document.createElement('button');d.type='button';d.className='dot';d.onclick=()=>{stop();show(k)};dots.append(d)});
+  const bar=document.createElement('div'); bar.className='steps-bar';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b};
+  const prev=mk('◀ 이전',()=>{stop();show(i-1)}), next=mk('다음 ▶',()=>{stop();show(i+1)});
+  const play=mk('▶▶ 자동',()=>{ if(timer){stop();return} play.textContent='■ 멈춤'; if(i===st.length-1) show(0); timer=setInterval(()=>{ if(i>=st.length-1){stop();return} show(i+1) },2600)});
+  function stop(){ if(timer){clearInterval(timer);timer=null} play.textContent='▶▶ 자동' }
+  function show(k){ i=Math.max(0,Math.min(st.length-1,k)); st.forEach((s,n)=>s.classList.toggle('on',n===i));
+    [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i)); prev.disabled=i===0; next.disabled=i===st.length-1;
+    }
+  box.prepend(head); box.append(bar); show(0);
+});
+</script>
+<div id="tp-seed" hidden><div class="tp-item"><div class="tp-name">🗄 customers <small>0행</small></div><table class="tight"><tr><th>id</th><th>name</th><th>grade</th></tr></table></div><div class="tp-item"><div class="tp-name">🗄 orders <small>0행</small></div><table class="tight"><tr><th>id</th><th>customer_id</th><th>amount</th><th>ordered_on</th></tr></table></div><div class="tp-item"><div class="tp-name">🗄 order_summary <small>0행</small></div><table class="tight"><tr><th>day</th><th>total</th></tr></table></div><div class="tp-item"><div class="tp-name">🗄 crud <small>10행</small></div><table class="tight"><tr><th>proc</th><th>tbl</th><th>c</th><th>r</th><th>u</th><th>d</th></tr><tr><td>주문접수</td><td>주문</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>주문접수</td><td>고객</td><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>결제</td><td>결제</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>결제</td><td>주문</td><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><td>배송</td><td>주문</td><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><td>취소</td><td>주문</td><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><td>취소</td><td>결제</td><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><td>정산</td><td>정산</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>정산</td><td>결제</td><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>회원정보수정</td><td>고객</td><td>0</td><td>1</td><td>1</td><td>0</td></tr></table></div><div class="tp-item"><div class="tp-name">🗄 sqlite_stat1 <small>1행</small></div><table class="tight"><tr><th>tbl</th><th>idx</th><th>stat</th></tr><tr><td>crud</td><td><i class="null">NULL</i></td><td>10</td></tr></table></div></div><script>
+// 예제 표 패널: 실습 DB 표 + 📌로 고정한 표를 옆(PC)·아래(폰) 패널에 띄운다. 스크롤해도 따라오고, 열림 상태는 페이지를 옮겨도 유지.
+(function(){
+const KEY='pin:'+location.pathname, seed=document.getElementById('tp-seed');
+const main=document.querySelector('main');
+const tables=[...main.querySelectorAll('table')].filter(t=>!t.closest('.sql-run,.tpanel,#tp-seed,.quiz,.answer-bar,nav'));
+const panel=document.createElement('aside');panel.className='tpanel';
+panel.innerHTML='<div class="tp-head"><b>📋 예제 표</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div><div class="tp-body"></div>';
+const bodyEl=panel.querySelector('.tp-body');
+const btn=document.createElement('button');btn.type='button';btn.className='tp-btn';btn.textContent='📋 예제 표';
+let pins=JSON.parse(localStorage[KEY]||'[]');
+function label(t){let e=t,cap='';for(let k=0;k<4&&e&&!cap;k++){e=e.previousElementSibling;if(e&&/^(H[2-4]|P|B)$/.test(e.tagName))cap=e.textContent.trim()}
+  const f=t.closest('figure');if(f&&f.querySelector('figcaption'))cap=f.querySelector('figcaption').textContent.trim();
+  return (cap||'표').slice(0,40)}
+function render(){
+  let h='';
+  if(seed&&seed.innerHTML.trim())h+='<div class="tp-sec">실습 DB(실행 상자가 쓰는 표)</div>'+seed.innerHTML;
+  const ps=pins.filter(i=>tables[i]);
+  h+='<div class="tp-sec">📌 고정한 표</div>'+(ps.length?ps.map(i=>'<div class="tp-item"><div class="tp-name">'+label(tables[i]).replace(/</g,'&lt;')+' <button type="button" class="tp-go" data-i="'+i+'">본문 위치</button> <button type="button" class="tp-un" data-i="'+i+'">빼기</button></div>'+tables[i].outerHTML+'</div>').join(''):'<p class="tp-empty">본문 표 오른쪽 위 📌를 누르면 여기에 꽂혀요.</p>');
+  bodyEl.innerHTML=h;
+  bodyEl.querySelectorAll('.tp-un').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
+  bodyEl.querySelectorAll('.tp-go').forEach(b=>b.onclick=()=>{tables[+b.dataset.i].scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<1100)open(false)});
+  tables.forEach((t,i)=>{const p=t.previousElementSibling;if(p&&p.classList.contains('tp-pin'))p.classList.toggle('on',pins.includes(i))})}
+function toggle(i){pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];localStorage[KEY]=JSON.stringify(pins);render();if(pins.includes(i))open(true)}
+function open(o){document.body.classList.toggle('tp-open',o);localStorage.tpOpen=o?1:0;btn.textContent=o?'📋 닫기':'📋 예제 표'}
+tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tp-pin';b.title='예제 표 패널에 고정';b.textContent='📌';b.onclick=()=>toggle(i);t.before(b)});
+panel.querySelector('.tp-x').onclick=()=>open(false);btn.onclick=()=>open(!document.body.classList.contains('tp-open'));
+document.body.append(panel,btn);render();open(localStorage.tpOpen==='1');
+})();
+</script>
+<footer>2027년 정기 기사 1회 정보처리기사 필기 준비 · 공식 범위: Q-Net 2027~2029 출제기준</footer>
+</main></body></html>
