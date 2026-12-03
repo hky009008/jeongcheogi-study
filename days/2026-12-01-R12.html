@@ -12,7 +12,8 @@
 <h1>R12 · 인터페이스 요구사항·요구공학 — 연결의 약속을 검토 가능한 문서로</h1><div class="meta">2026-12-01 · A4 1과목 리뉴얼</div><style>figure figcaption{color:#555}@media(prefers-color-scheme:dark){figure:not(:has(img)) figcaption{color:#ddd}}</style>
 <h1>인터페이스 요구사항·요구공학 — 수리 접수의 약속 만들기</h1>
 <p>공유 기기 대여 서비스가 제휴 정비사에게 고장 접수를 넘기려 합니다. R11에서는 객체 사이의 협력을 설계했지만, 오늘은 그보다 앞선 질문으로 돌아갑니다. 두 시스템이 무엇을 약속해야 하는지 정하고, 서로 같은 뜻으로 이해했는지 검토합니다. 읽기 약 25~30분입니다.</p>
-<ul><li>개발 대상 경계와 인터페이스 요구 7항목을 설명합니다.</li><li>요구의 두 분류 축과 개발 4활동을 구별합니다.</li><li>명세 표현과 분석·설계의 경계를 구별합니다.</li><li>검토 세 기법과 FTR 지침을 사례에 적용합니다.</li></ul><div class="glance"><div><b>7</b>연계 합의 항목</div><div><b>4</b>개발 활동</div><div><b>3</b>검토 기법</div></div><div class="box"><b>오늘 이야기의 흐름</b>연결 약속 → 요구 수집·조정 → 명세 → 확인·검증 → 검토 회의</div>
+<ul><li>개발 대상 경계와 인터페이스 요구 7항목을 설명합니다.</li><li>요구의 두 분류 축과 개발 4활동을 구별합니다.</li><li>명세 표현과 분석·설계의 경계를 구별합니다.</li><li>검토 세 기법과 FTR 지침을 사례에 적용합니다.</li></ul><div class="glance"><div><b>7</b>연계 합의 항목</div><div><b>4</b>개발 활동</div><div><b>3</b>검토 기법</div></div><div class="box audio"><b>🎧 듣는 강의 (약 21분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<audio controls preload="none" src="../assets/audio/R12.mp3?v=1287" style="width:100%;margin-top:8px"></audio></div>
+<div class="box"><b>오늘 이야기의 흐름</b>연결 약속 → 요구 수집·조정 → 명세 → 확인·검증 → 검토 회의</div>
 <h2>0. 기본 전제와 용어 사전</h2><div class="point"><b>핵심 한 줄</b>요구공학은 원하는 결과를 서로 확인 가능한 약속으로 만드는 일입니다.</div>
 <p>이번 개발 대상은 대여 서비스의 접수 화면과 접수 서비스입니다. 정비사 시스템은 별도 운영되며, 오늘은 구현 코드가 아니라 그 경계를 오가는 접수 약속을 다룹니다.</p>
 <p>요구사항은 이해관계자가 필요로 하는 능력이나 충족해야 할 조건입니다. 이해관계자는 사용자뿐 아니라 영향을 받는 운영자·정비사·규제 담당자도 포함합니다. 명세는 그 요구를 검토하고 구현할 수 있게 분명히 표현한 것입니다.</p>
@@ -262,7 +263,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>

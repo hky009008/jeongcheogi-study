@@ -11,7 +11,8 @@
 <nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
 <h1>D059 · 빨라지려고 일부러 중복한다 — 반정규화, CRUD 분석, 실행 계획으로 보는 물리 설계의 마무리</h1><div class="meta">2026-12-03 · B4 물리 데이터베이스 설계</div><style>figure.mermaid figcaption{color:#444}</style>
 <h1>D059 · 반정규화, CRUD 분석, 실행 계획</h1><p class="lead">주문 조회가 느려진 쇼핑몰을 측정하고, 일부러 중복하고, 점검하고, 실행 계획으로 확인하는 하루</p>
-<ul><li>반정규화의 정의와 결정 절차, 정규화와의 트레이드오프를 설명합니다.</li><li>테이블 병합·분할, 중복 테이블 추가(집계·진행·특정 부분), 중복·파생·이력 컬럼, 중복 관계를 구별합니다.</li><li>물리 ERD와 물리 데이터 모델 품질 기준으로 설계 결과를 점검합니다.</li><li>CRUD 매트릭스를 읽고 누락·경합 후보를 찾습니다.</li><li>옵티마이저(RBO·CBO)와 실행 계획, 조인 방식 3종, 인덱스 미활용 조건, 부분 범위 처리를 설명합니다.</li></ul><div class="glance"><div><b>8</b>원장 개념</div><div><b>3</b>단계 실험</div><div><b>7</b>SQL 상자</div><div><b>9</b>확인 문제</div></div><div class="box"><b>오늘 이야기의 흐름</b>느린 주문 조회 발견 → 반정규화를 할지 판단 → 기법 고르기 → 물리 모델 점검 → CRUD로 접근 패턴 확인 → 실행 계획으로 질의 튜닝 → 오답 복습.</div>
+<ul><li>반정규화의 정의와 결정 절차, 정규화와의 트레이드오프를 설명합니다.</li><li>테이블 병합·분할, 중복 테이블 추가(집계·진행·특정 부분), 중복·파생·이력 컬럼, 중복 관계를 구별합니다.</li><li>물리 ERD와 물리 데이터 모델 품질 기준으로 설계 결과를 점검합니다.</li><li>CRUD 매트릭스를 읽고 누락·경합 후보를 찾습니다.</li><li>옵티마이저(RBO·CBO)와 실행 계획, 조인 방식 3종, 인덱스 미활용 조건, 부분 범위 처리를 설명합니다.</li></ul><div class="glance"><div><b>8</b>원장 개념</div><div><b>3</b>단계 실험</div><div><b>7</b>SQL 상자</div><div><b>9</b>확인 문제</div></div><div class="box audio"><b>🎧 듣는 강의 (약 28분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 14분)</p><audio controls preload="none" src="../assets/audio/D059-1.mp3?v=850" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 14분)</p><audio controls preload="none" src="../assets/audio/D059-2.mp3?v=832" style="width:100%;margin-top:8px"></audio></div>
+<div class="box"><b>오늘 이야기의 흐름</b>느린 주문 조회 발견 → 반정규화를 할지 판단 → 기법 고르기 → 물리 모델 점검 → CRUD로 접근 패턴 확인 → 실행 계획으로 질의 튜닝 → 오답 복습.</div>
 <h2>0. 큰 그림 — 설계가 끝났는데 왜 아직 느린가요?</h2><div class="point"><b>핵심 한 줄</b>정규화는 데이터를 바르게 두는 일이고, 물리 설계의 마지막 단계는 그 데이터를 빠르게 꺼내는 길을 정하는 일입니다.</div>
 <div class="duo"><div><p>작은 쇼핑몰의 DB를 3정규형까지 정리해 오픈했습니다. 고객·주문·주문상세·상품이 깔끔하게 나뉘어 중복이 없고, 이름을 고칠 때도 한 곳만 바꾸면 됩니다. 그런데 주문이 수십만 건이 되자 “월별 매출 화면”과 “마이페이지 주문 내역”이 몇 초씩 걸리기 시작했습니다. 테이블은 맞게 나뉘었는데, 조회할 때마다 네 테이블을 다시 붙이고 수십만 행을 다시 더하고 있었기 때문입니다.</p>
 <p>이 문제를 푸는 도구는 크게 세 갈래입니다. 첫째, 구조를 바꾼다 — 일부러 중복을 들여 조인과 계산을 줄이는 반정규화입니다. 둘째, 구조가 정말 맞게 만들어졌는지 본다 — 물리 ERD와 품질 기준, 그리고 누가 어떤 테이블을 건드리는지 보는 CRUD 분석입니다. 셋째, 구조는 그대로 두고 질의가 실행되는 길을 바꾼다 — 옵티마이저와 실행 계획을 읽고 SQL을 튜닝하는 일입니다. 정규화가 짐을 칸칸이 정리한 이사라면, 반정규화는 자주 쓰는 물건만 현관 앞에 꺼내 둔 일이에요. 현관에 둔 건 이제 둘 다 챙겨야 합니다.</p></div><figure><svg viewBox="0 0 360 426" font-family="sans-serif" role="img" aria-label="오늘의 개념 지도">
@@ -303,7 +304,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 <script type="module">
 // SQL 실습 상자: text/plain sql-seed 스크립트(data-db=이름)에 스키마·데이터
 //              .sql-run(data-db=이름, data-note=예상 질문) 안의 textarea에 쿼리

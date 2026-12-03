@@ -12,7 +12,8 @@
 <h1>R11 · 디자인 패턴 — 객체를 만들고 묶고 협력시키는 GoF 23가지 해법</h1><div class="meta">2026-11-30 · A3 1과목 리뉴얼</div><style>figure figcaption, figure figcaption.hint { color: #555; } @media (prefers-color-scheme: dark) { figure:not(.mermaid) figcaption { color: #ddd; } }</style>
 <h1>디자인 패턴 — 씽씽 2.0의 변경을 어디에 가둘까</h1>
 <p>R10에서 클래스의 책임과 SOLID를 정했습니다. 이제 공유 기기 운영 콘솔에 지역별 출고, 제휴사 잠금장치, 대여 상태와 요금 정책을 붙입니다. 같은 서비스의 여러 대안 설계를 보되, 모든 패턴을 한 프로그램에 몰아넣지는 않습니다. 읽기 약 30분입니다.</p>
-<ul><li>패턴 설명 6요소로 설계 의도를 말할 수 있다.</li><li>생성 5·구조 7·행위 11을 사례에 연결한다.</li><li>비슷한 구조라도 목적이 다른 패턴을 구별한다.</li><li>상태 전이와 정책 교체의 실행을 직접 추적한다.</li></ul><div class="glance"><div><b>5</b>생성</div><div><b>7</b>구조</div><div><b>11</b>행위</div></div><div class="box"><b>오늘 이야기의 흐름</b>설계 메모를 읽고 → 기기를 만들고 → 외부 장치를 묶고 → 운영 객체가 협력하게 합니다.</div>
+<ul><li>패턴 설명 6요소로 설계 의도를 말할 수 있다.</li><li>생성 5·구조 7·행위 11을 사례에 연결한다.</li><li>비슷한 구조라도 목적이 다른 패턴을 구별한다.</li><li>상태 전이와 정책 교체의 실행을 직접 추적한다.</li></ul><div class="glance"><div><b>5</b>생성</div><div><b>7</b>구조</div><div><b>11</b>행위</div></div><div class="box audio"><b>🎧 듣는 강의 (약 22분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<audio controls preload="none" src="../assets/audio/R11.mp3?v=1314" style="width:100%;margin-top:8px"></audio></div>
+<div class="box"><b>오늘 이야기의 흐름</b>설계 메모를 읽고 → 기기를 만들고 → 외부 장치를 묶고 → 운영 객체가 협력하게 합니다.</div>
 <h2>0. 기본 전제와 용어 사전</h2><div class="point"><b>핵심 한 줄</b>패턴은 클래스 이름이 아니라 변경 문제를 다루는 설계 약속입니다.</div>
 <p>앞서 배운 인터페이스는 호출자가 의존할 메서드 계약입니다. 구현은 그 약속을 실제로 수행하는 코드이고, 위임은 다른 객체에 일을 맡기는 방식입니다. 오늘은 이 세 말을 계속 사용합니다.</p>
 <table><thead><tr><th>용어</th><th>뜻</th><th>운영 콘솔 예</th></tr></thead><tbody><tr><td>Context(문맥 객체)</td><td>선택된 협력 객체를 보유하고 호출하는 쪽</td><td>요금 정책을 보유한 대여 객체</td></tr><tr><td>Client(사용자 코드)</td><td>패턴의 객체를 구성하거나 이용하는 코드</td><td>운영 화면의 시작 버튼 처리</td></tr><tr><td>상속 / 합성</td><td>상위 타입을 확장 / 다른 객체를 보유하여 조합</td><td>진단 절차 재정의 / 통신 드라이버 보유</td></tr></tbody></table>
@@ -320,7 +321,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
