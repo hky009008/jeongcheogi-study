@@ -14,6 +14,7 @@
 <p>지난 <a href="2026-12-05-R16.html">R16</a>에서 사내 개발팀이 <b>회의실 예약 서비스</b>(서버 하나, 웹·안드로이드·iOS 클라이언트 셋)의 모듈을 구현하고, IDE와 협업 도구 위에서 일하는 모습을 봤습니다. 그사이 릴리스 1.0이 나갔고, 총무팀에서 “예약을 15분 단위가 아니라 10분 단위로 잡게 해 달라”는 요청이 들어왔습니다. 고칠 코드는 몇 줄이지만, 이 몇 줄이 요구 분석서·설계서·테스트 케이스·설치 지침서까지 줄줄이 건드립니다. 누가, 언제, 왜, 무엇을 바꿨는지 붙잡아 두지 않으면 석 달 뒤에는 아무도 1.0이 어떤 모습이었는지 모르게 됩니다. 오늘은 책 5.2.3의 순서대로 <b>형상 관리의 개념 → 관리 항목 → 절차 4단계 → 형상 관리 도구와 그 기능 → CVS·SVN·Git</b>을 풉니다. 읽기 약 25분입니다.</p>
 <ul><li>형상 관리의 정의(생명주기 전체의 변경을 관리하는 관리 활동)와 관리 대상·비대상(개발 비용·인력)을 구별합니다.</li><li>베이스라인(기준선)의 뜻과, 절차 4단계 식별 → 통제 → 감사 → 기록에서 각 단계가 하는 일을 사례로 구별합니다.</li><li>변경 통제 위원회(CCB)의 역할과 “변경 요구를 즉시 반영한다”는 함정을 가릅니다.</li><li>형상 관리 도구의 기능 체크인·체크아웃·커밋의 방향을 말하고, 정규화·빌드 도구 같은 가짜 선지를 걸러냅니다.</li><li>CVS·SVN·Git의 구조(중앙 집중 vs 분산)와 장단점(롤백·바이너리·오프라인)을 구별합니다.</li></ul>
 <div class="glance"><div><b>4</b>형상 관리 절차</div><div><b>3</b>CCB 결정(승인·기각·보류)</div><div><b>3</b>도구 기능</div><div><b>3</b>대표 도구</div><div><b>23</b>기출 출제 회차 /20</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 35분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 15분)</p><audio controls preload="none" src="../assets/audio/R17-1.mp3?v=909" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 20분)</p><audio controls preload="none" src="../assets/audio/R17-2.mp3?v=1177" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>왜 붙잡아야 하나(형상 관리 개념) → 무엇을 붙잡나(관리 항목·역할) → 어떤 순서로 붙잡나(베이스라인·절차 4·CCB) → 무엇으로 붙잡나(형상 관리 도구·체크인/체크아웃/커밋) → 도구는 어떻게 진화했나(CVS → SVN → Git)</div>
 <h2>1. 큰 그림 — 협업 도구 옆 레인에서 이어서</h2><div class="point"><b>핵심 한 줄</b><b>협업 도구</b>가 사람 사이의 말을 다룬다면, <b>형상 관리</b>는 코드·문서가 <b>어떻게 바뀌어 왔는지</b>를 다룹니다. 오늘은 그 활동(형상 관리)과 그 활동을 돕는 소프트웨어(형상 관리 도구)를 차례로 봅니다.</div>
 <div class="duo"><div><p>책 5장은 구현 이야기를 “단위 모듈 구현 → 단위 테스트 → 개발 지원 도구”로 이어 가는데, 개발 지원 도구 마지막 칸이 형상 관리 도구입니다. 그리고 6장에 가면 만든 결과물을 패키징하고(R18), 버전 관리 도구와 빌드 도구를 다시 분류합니다(R20). 오늘 내용은 이 둘 사이의 다리입니다. 형상 관리는 “관리 활동” 이름이고, CVS·SVN·Git은 그 활동을 돕는 “도구” 이름이라는 두 층을 먼저 구분해 두면 이후의 모든 선지가 쉬워집니다.</p></div><figure><svg viewBox="0 0 360 504" font-family="sans-serif" role="img" aria-label="구현 장 안에서 오늘의 위치">
@@ -207,7 +208,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
