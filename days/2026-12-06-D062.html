@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
 <body><main>
 <nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
-<h1>D062 · 쇼핑몰 DB 한 개의 일생 — 물리 설계에서 데이터 이관까지, 그리고 2과목 진단 20문항</h1><div class="meta">2026-12-06 · B 데이터베이스(2과목 주간 종합·진단)</div><h1>D062 · 쇼핑몰 DB 한 개의 일생 — 물리 설계에서 데이터 이관까지</h1><p class="lead">동네 소품 쇼핑몰 ‘모아마켓’이 새 시스템으로 옮겨 가는 한 달을 따라가며 이번 주(D054·D056~D060) 물리 설계·보안·성능·이관을 한 줄로 다시 꿰고, 2과목 진단 20문항으로 내 위치를 재는 일요일</p>
+<h1>D062 · 쇼핑몰 DB 한 개의 일생 — 물리 설계에서 데이터 이관까지, 그리고 2과목 진단 20문항</h1><div class="meta">2026-12-06 · B 데이터베이스(2과목 주간 종합·진단)</div><div class="box audio"><b>🎧 듣는 강의 (약 36분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 18분)</p><audio controls preload="none" src="../assets/audio/D062-1.mp3?v=1107" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 17분)</p><audio controls preload="none" src="../assets/audio/D062-2.mp3?v=1035" style="width:100%;margin-top:8px"></audio></div>
+<h1>D062 · 쇼핑몰 DB 한 개의 일생 — 물리 설계에서 데이터 이관까지</h1><p class="lead">동네 소품 쇼핑몰 ‘모아마켓’이 새 시스템으로 옮겨 가는 한 달을 따라가며 이번 주(D054·D056~D060) 물리 설계·보안·성능·이관을 한 줄로 다시 꿰고, 2과목 진단 20문항으로 내 위치를 재는 일요일</p>
 <ul><li>모아마켓 DB 하나로 물리 설계 → 보안·가용성 → 성능 → 데이터 이관이 어떤 순서로 이어지는지 설명할 수 있습니다.</li><li>파티셔닝 vs 클러스터링, 정규화 vs 반정규화, DAC vs MAC vs RBAC, 전체·차등·증분 백업을 ‘가르는 질문’ 하나로 구별할 수 있습니다.</li><li>2과목 진단 20문항을 풀고 B1~B5 주요항목별 정답 수를 적어 다음 주 복습 비중의 근거로 쓸 수 있습니다.</li><li>진단에서 틀린 문항이 B1~B5 어느 세세항목의 약점인지 표시할 수 있습니다.</li></ul>
 <div class="glance"><div><b>4</b>사례 장면</div><div><b>2</b>단계 실험</div><div><b>5</b>SQL 상자</div><div><b>20</b>진단 문항</div></div>
 <h2>0. 오늘의 지도 — 한 쇼핑몰의 한 달로 이번 주를 다시 걷기</h2><div class="point"><b>핵심 한 줄</b>이번 주 개념은 따로 떨어진 목록이 아니라 “표를 어떻게 놓고 → 누가 만지게 하고 → 빠르게 만들고 → 옛 데이터를 옮기는” 한 프로젝트의 순서입니다.</div>
@@ -201,7 +202,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 <script type="module">
 // SQL 실습 상자: text/plain sql-seed 스크립트(data-db=이름)에 스키마·데이터
 //              .sql-run(data-db=이름, data-note=예상 질문) 안의 textarea에 쿼리
