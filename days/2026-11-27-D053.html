@@ -6,7 +6,7 @@
 <link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
-<link rel="stylesheet" href="../style.css?v=4c5c3c74"></head>
+<link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
 <body><main>
 <nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
 <h1>D053 · 적립금 이체 한 건의 일생 — 병행 제어 목적 · 로킹 단위와 2PL · 2PC · 고립화 수준 · 회복 다시 꿰기</h1><div class="meta">2026-11-27 · B2 SQL 활용 &gt; 기본 SQL 작성 &gt; 트랜잭션 심화</div><p><span class="tag">B2</span> 어제 D052는 집계 함수와 OLAP으로 숫자를 요약하며 끝났어요. 그런데 요약할 숫자가 처음부터 틀려 있으면 아무리 멋지게 돌려 봐도 소용이 없어요. 오늘은 길벗페이의 <b>여행 적립금 이체</b> 한 건을 따라가며, 그 숫자가 어떻게 끝까지 맞게 지켜지는지 봐요. 트랜잭션의 기본(ACID · 상태 · 로킹 · 회복)은 <a href="2026-11-02-D031.html">D031</a>에서 이미 다뤘으니, 오늘은 그때 빠졌던 <b>병행 제어의 목적 네 가지</b>, <b>2PC</b>, <b>고립화 수준</b>을 덧대고 나머지를 새 사례로 다시 꿰어요. 트랜잭션 특성은 최근 20회 시험에 <b>20회 모두</b>, 병행 제어는 <b>16회</b>, 회복은 <b>13회</b> 나왔어요.</p>

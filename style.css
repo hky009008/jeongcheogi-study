@@ -126,6 +126,7 @@ figure{margin:1.2em 0;text-align:center}figcaption{font-size:13px;color:var(--mu
 .audio-ctl button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:inherit;cursor:pointer}
 .mermaid img{max-width:none;height:auto;display:block;margin:0 auto}
 .mermaid{overflow-x:auto}
+.mermaid figcaption,.mermaid .hint{color:#444}
 .hint{font-size:12px;color:var(--muted);margin:.2em 0;text-align:left}
 
 @media (prefers-color-scheme:dark){
