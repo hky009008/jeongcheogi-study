@@ -14,6 +14,7 @@
 <p>지난 <a href="2026-12-06-R17.html">R17</a>에서 회의실 예약 서비스 팀은 변경 요청 CR-07(예약 단위 15분 → 10분)을 형상 관리 절차대로 처리하고, 감사를 통과한 결과를 <b>새 기준선 1.1</b>로 고정했습니다. 이제 이 1.1을 협력사 다섯 곳에 설치본으로 내보내야 합니다. 저장소에 있는 소스 폴더를 압축해서 메일로 보내면 될까요? 협력사 담당자는 빌드 도구도, 개발 환경도 없습니다. 게다가 같은 회사의 신사업인 유료 웹툰 앱 <b>‘한컷’</b>은 한 술 더 떠서, 돈을 낸 독자만 원고를 볼 수 있게 해야 합니다. 오늘은 책 6.1의 순서대로 <b>애플리케이션 패키징 → 릴리즈 노트 → 배포 도구(기술 요소·고려사항) → DRM(정의·특징·구성·흐름·구성요소·기술 요소)</b>을 풉니다. 읽기 약 25분입니다.</p>
 <ul><li>애플리케이션 패키징의 정의와 특징 네 가지를 말하고, “개발자 중심으로 진행한다”는 함정을 가릅니다.</li><li>릴리즈 노트가 누구에게 무엇을 알리는 문서인지, 어떤 항목으로 이루어지는지 사례에서 구별합니다.</li><li>배포 도구 활용 시 고려사항 네 가지(암호화·보안, 이기종 연동, 복잡성·비효율성, 최적합 암호 알고리즘)를 말하고 “단일 기종만”·“이기종 연동 불필요” 함정을 가릅니다.</li><li>DRM의 정의·특징과 동작 흐름을 말하고, 패키저·분배자·클리어링 하우스·DRM 컨트롤러·보안 컨테이너의 역할을 혼동시키는 선지를 가릅니다.</li><li>DRM(배포 도구) 기술 요소 8개와 대표 기술을 짝짓고, 방화벽·오류 감지 및 복구 같은 가짜를 걸러냅니다.</li></ul>
 <div class="glance"><div><b>4</b>패키징 특징</div><div><b>4</b>배포 도구 고려사항</div><div><b>8</b>기술 요소</div><div><b>6</b>DRM 동작 단계</div><div><b>19</b>DRM 기출 회차 /20</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 34분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 19분)</p><audio controls preload="none" src="../assets/audio/R18-1.mp3?v=1119" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 16분)</p><audio controls preload="none" src="../assets/audio/R18-2.mp3?v=936" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>무엇을 넘기나(패키징) → 넘기며 무엇을 알리나(릴리즈 노트) → 넘길 때 무엇으로 지키나(배포 도구·기술 요소·고려사항) → 돈 받고 넘기는 구조는 어떻게 생겼나(DRM 정의·구성·흐름) → 그 구조 안에서 기술이 어디서 일하나(DRM 기술 요소)</div>
 <h2>1. 큰 그림 — 기준선 1.1을 남의 손으로</h2><div class="point"><b>핵심 한 줄</b>형상 관리가 <b>무엇이 확정됐는지</b>를 붙잡았다면, 6.1장은 확정된 것을 <b>사용자가 설치·사용할 수 있는 형태로 묶고(패키징)</b>, <b>안전하게 유통하는(배포 도구·DRM)</b> 이야기입니다.</div>
 <div class="duo"><div><p>책 6장 “애플리케이션 배포”는 세 덩어리입니다. 6.1 제품 소프트웨어 패키징(오늘), 6.2 매뉴얼 작성과 국제 표준 품질 특성(R19), 6.3 버전 관리와 빌드 자동화 도구(R20)입니다. 오늘 범위는 다시 세 조각으로 나뉩니다. 첫째는 실행 파일을 묶어 상품으로 만드는 <b>애플리케이션 패키징</b>과 그때 함께 내보내는 <b>릴리즈 노트</b>, 둘째는 묶은 상품을 지키는 <b>배포 도구</b>, 셋째는 그 보호를 저작권 거래 구조 전체로 넓힌 <b>DRM</b>입니다. 시험 비중은 뒤로 갈수록 커집니다. 패키징 특징이 4회 정도 나오는 반면 DRM은 최근 20회 중 19회에 얼굴을 비쳤습니다.</p></div><figure><svg viewBox="0 0 360 504" font-family="sans-serif" role="img" aria-label="6.1장 안에서 오늘의 흐름">
@@ -201,7 +202,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
