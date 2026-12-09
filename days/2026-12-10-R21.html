@@ -14,6 +14,7 @@
 <p>지난 <a href="2026-12-09-R20.html">R20</a>에서 회의실 예약 서비스 1.1.1 핫픽스는 Jenkins 조립 라인을 끝까지 통과했습니다. 컴파일도, 패키징도, 단위 테스트 212개도 모두 초록불이었죠. 그런데 다음 날 아침 QA 담당 민지 님이 묻습니다. “212개가 통과했다는 건 알겠는데, 그 212개는 누가, 무엇을 기준으로 만들었죠? 중복 예약을 거절하는지 확인한 케이스는 있나요? 그리고 단위 테스트가 통과하면 협력사에 내보내도 되는 건가요?” 오늘은 책 7장 “애플리케이션 테스트 관리”의 첫 세 꼭지, <b>7.1.1 테스트 케이스 → 7.1.2 테스트 레벨 → 7.1.3 테스트 시나리오</b>를 이 질문에 답하며 풉니다. 읽기 약 25분입니다.</p>
 <ul><li>테스트 케이스의 정의(입력값·실행 조건·기대 결과의 집합)와 작성 절차 여섯 단계를 순서대로 말하고, “방법을 정하기 전에 케이스부터 쓴다” 같은 순서 함정을 가릅니다.</li><li>테스트 케이스 구성요소 일곱(식별자·테스트 항목·입력 명세·출력 명세·환경 설정·특수 절차 요구·의존성 기술)을 실제 케이스 한 장에 채워 넣습니다.</li><li>테스트 오라클의 정의와 종류 넷(참·샘플링·휴리스틱·일관성 검사)을 구별하고, “토탈 오라클”, “모든 케이스에 적용 가능” 같은 가짜를 가릅니다.</li><li>테스트 레벨 넷(단위·통합·시스템·인수)과 V 모델의 짝, 단위 테스트 검사 항목, 시스템 테스트의 기능/비기능, 인수 테스트의 알파/베타를 구별합니다.</li><li>테스트 시나리오를 테스트 케이스와 구별하고, 작성할 때 유의할 세 가지를 말합니다.</li></ul>
 <div class="glance"><div><b>6</b>케이스 작성 절차</div><div><b>7</b>케이스 구성요소</div><div><b>4</b>오라클 종류</div><div><b>4</b>테스트 레벨</div><div><b>2</b>인수: 알파·베타</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 34분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 16분)</p><audio controls preload="none" src="../assets/audio/R21-1.mp3?v=984" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 18분)</p><audio controls preload="none" src="../assets/audio/R21-2.mp3?v=1058" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>테스트의 재료는 무엇인가(테스트 케이스 정의) → 재료를 어떤 순서로 만드나(작성 절차 6) → 재료 한 장에 무엇을 적나(구성요소 7) → 맞았는지 누가 판정하나(테스트 오라클 4) → 어느 계단에서 테스트하나(레벨 4·V 모델) → 계단마다 무엇을 보나(단위·통합·시스템·인수, 알파·베타) → 케이스를 어떤 이야기로 묶나(테스트 시나리오) → 다음 장(R22 테스트 원리·기법)</div>
 <h2>1. 큰 그림 — 빌드 안의 “단위 테스트” 칸에서 7장으로</h2><div class="point"><b>핵심 한 줄</b>7.1장은 테스트를 <b>무엇으로 하나(테스트 케이스)</b>, <b>무엇으로 판정하나(테스트 오라클)</b>, <b>어느 단계에서 하나(테스트 레벨)</b>, <b>어떤 순서로 하나(테스트 시나리오)</b>를 다룹니다.</div>
 <div class="duo"><div><p>R20의 빌드 자동화 7단계 중 세 번째 칸이 “단위 테스트”였습니다. 그 칸은 테스트 세계 전체에서 보면 가장 낮은 계단 하나에 불과합니다. 오늘은 그 계단을 포함한 전체 계단을 세우고, 계단마다 들고 올라갈 재료(케이스)와 정답지(오라클), 그리고 재료를 묶은 진행표(시나리오)를 만듭니다. 시험에서는 알파·베타가 어느 레벨인지(인수), 단위 테스트로 못 찾는 결함(모듈 간 상호작용), 오라클 종류의 가짜 이름(토탈 오라클), V 모델의 짝이 단골입니다.</p></div><figure><svg viewBox="0 0 360 594" font-family="sans-serif" role="img" aria-label="빌드의 한 칸에서 테스트 전체로">
@@ -200,7 +201,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
