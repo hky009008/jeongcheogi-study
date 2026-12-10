@@ -14,6 +14,7 @@
 <p>지난 <a href="2026-12-10-R21.html">R21</a>에서 QA 담당 민지 님은 테스트 케이스 한 장에 일곱 칸을 채우고, 단위 → 통합 → 시스템 → 인수로 이어지는 계단을 세웠습니다. 그런데 회의실 예약 1.2 테스트 설계 회의에서 새 질문이 나옵니다. “예약 인원 칸 하나만 봐도 넣을 수 있는 값이 수천 개예요. 다 넣어 볼 순 없는데, <b>어떤 값을 골라야</b> 적은 케이스로 결함을 많이 잡죠? 그리고 코드는 열어 보고 고르나요, 명세만 보고 고르나요?” 오늘은 책 7장의 7.1.4 <b>테스트 지식 체계</b>를 이 질문에 답하며 풉니다. 테스트를 나누는 네 개의 질문(실행하나 · 열어 보나 · 누구 눈으로 · 무엇을 노리나)과, 어떤 테스트든 지켜야 할 원리 일곱이 오늘의 뼈대입니다. 7장에서 기출이 가장 많이 몰리는 꼭지라 읽기 약 30분으로 길게 잡았습니다.</p>
 <ul><li>정적 테스트(실행하지 않음: 리뷰·정적 분석)와 동적 테스트(실행: 블랙박스·화이트박스·경험 기반)를 구별하고, “인스펙션은 동적 테스트에서만 쓴다” 같은 함정을 가릅니다.</li><li>블랙박스 테스트의 정의와 유형 열 가지(동등 분할·경계값 분석·결정 테이블·상태 전이·유스케이스·분류 트리·페어와이즈·원인-결과 그래프·비교·오류 추정)를 예시로 설명하고, 경계값 입력을 고릅니다.</li><li>화이트박스 테스트의 커버리지 여섯 가지를 같은 if 문 하나로 비교하고, 기본 경로(사이클 허용)·제어 흐름·데이터 흐름·루프 테스트를 설명합니다.</li><li>검증(Verification)과 확인(Validation)을 구별하고, 목적별 테스트 일곱(회복·안전·성능·강도·구조·회귀·병행)을 장면으로 가릅니다.</li><li>테스트 원리 일곱을 장면 하나씩으로 설명하고, “파레토 법칙 = 결함 집중”을 바로 떠올립니다.</li></ul>
 <div class="glance"><div><b>2</b>실행 여부: 정적·동적</div><div><b>10</b>블랙박스 유형</div><div><b>6</b>커버리지</div><div><b>7</b>목적별 테스트</div><div><b>7</b>테스트 원리</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 40분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 19분)</p><audio controls preload="none" src="../assets/audio/R22-1.mp3?v=1132" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 21분)</p><audio controls preload="none" src="../assets/audio/R22-2.mp3?v=1241" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>테스트를 나누는 네 질문(지도) → 실행하지 않고 볼까, 돌려 볼까(정적·동적) → 상자를 닫고 명세만 볼까(블랙박스 10) → 상자를 열고 길을 셀까(화이트박스·커버리지 6·기본 경로) → 누구 눈으로 볼까(검증·확인) → 무엇을 노릴까(목적 7) → 늘 지킬 원리(원리 7) → 다음 장(R23)</div>
 <h2>1. 큰 그림 — 테스트를 나누는 네 개의 질문</h2><div class="point"><b>핵심 한 줄</b>같은 테스트도 <b>실행 여부</b>(정적·동적), <b>기법</b>(블랙박스·화이트박스·경험 기반), <b>시각</b>(검증·확인), <b>목적</b>(회복·안전·성능·강도·구조·회귀·병행)이라는 네 축으로 각각 이름이 붙습니다. 여기에 모든 테스트가 따르는 <b>원리 일곱</b>이 깔립니다.</div>
 <div class="duo"><div><p>“이번 테스트는 무슨 테스트예요?”라는 물음에 답이 여러 개일 수 있다는 것이 오늘의 출발점입니다. 월요일 9시 동시 접속 5,000명을 몰아넣는 테스트는 실행해 보니 <b>동적</b>이고, 명세(“5,000명까지 버틴다”)만 보고 설계했으니 <b>블랙박스</b>이며, 허용치를 넘기는 부하를 노리니 목적으로는 <b>강도 테스트</b>입니다. 하나의 테스트에 이름표가 셋 붙은 셈이죠. 시험 문제는 이 축들을 섞어서 “화이트박스는 정적 테스트다”, “인스펙션은 동적 테스트다”처럼 다른 축의 이름표를 바꿔 붙이는 식으로 함정을 만듭니다. 그래서 먼저 축이 몇 개인지, 각 축에 무엇이 달려 있는지를 지도로 펼쳐 둡니다.</p></div><figure><svg viewBox="0 0 360 362" font-family="sans-serif" role="img" aria-label="테스트를 나누는 네 축과 원리 일곱">
@@ -249,7 +250,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
