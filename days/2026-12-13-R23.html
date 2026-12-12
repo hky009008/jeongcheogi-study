@@ -14,6 +14,7 @@
 <p>지난 <a href="2026-12-11-R22.html">R22</a>에서 QA 담당 민지 님은 회의실 예약 시스템 1.2의 테스트 케이스를 <b>어떻게 고를지</b>(블랙박스·화이트박스)와 <b>어떻게 부를지</b>(정적·동적, 목적별, 원리 7)를 정했습니다. 케이스를 돌리기 시작하자 곧바로 세 가지 일이 몰려옵니다. 첫째, 쏟아지는 버그를 누가 언제 어떻게 고쳤는지 <b>관리</b>해야 합니다. 둘째, 같은 케이스를 릴리스마다 손으로 다시 돌리기엔 사람이 모자라 <b>도구</b>에 맡겨야 합니다. 셋째, 팀마다 따로 만든 모듈을 어떤 순서로 <b>합칠지</b> 정해야 합니다. 오늘은 책 7장의 7.2 <b>애플리케이션 통합 테스트</b>(7.2.1 결함 관리 · 7.2.2 테스트 자동화 도구 · 7.2.3 통합 테스트)를 이 순서대로 풉니다. 기출은 마지막 꼭지(통합 방식·드라이버·스텁)에 몰려 있으니 거기서 속도를 늦추세요. 읽기 약 25분입니다.</p>
 <ul><li>오류(Error) → 결함(Fault) → 고장(Failure)의 인과 사슬로 버그·문제(Problem) 같은 용어를 구별하고, 결함 관리 프로세스(등록 → 검토 → 할당 → 수정 → 종료, 곁가지 조치 보류·해제)를 설명합니다.</li><li>결함 심각도 5단계와 우선순위 4단계를 예시로 가르고, “심각도가 높으면 우선순위도 반드시 높다”가 왜 틀렸는지 말합니다.</li><li>테스트 자동화 도구의 장단점과 유형(정적 분석 · 테스트 실행(데이터 주도 · 키워드 주도) · 성능 테스트 · 테스트 통제 · 테스트 장치), 테스트 단계별 도구, 테스트 케이스 자동 생성 도구의 데이터 도출 방법 네 가지를 정리합니다.</li><li>테스트 하네스의 구성요소를 하나씩 설명하고, 드라이버(대상을 <b>호출하는</b> 가짜 상위)와 스텁(대상이 <b>호출하는</b> 가짜 하위)을 호출 방향으로 가릅니다.</li><li>통합 테스트의 네 방식(하향식 · 상향식 · 빅뱅 · 샌드위치)을 수행 단계 · 대역 모듈 · 장단점으로 비교하고, “상향식은 최상위부터” 같은 함정을 가릅니다.</li></ul>
 <div class="glance"><div><b>3</b>오류 → 결함 → 고장</div><div><b>7</b>결함 관리 단계</div><div><b>5 · 4</b>심각도 · 우선순위</div><div><b>7</b>하네스 구성요소(책 기준)</div><div><b>4</b>통합 방식</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 41분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 21분)</p><audio controls preload="none" src="../assets/audio/R23-1.mp3?v=1263" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 20분)</p><audio controls preload="none" src="../assets/audio/R23-2.mp3?v=1199" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>테스트를 돌린 뒤의 세 가지 일(지도) → 버그 한 건의 일생(결함 관리 · 용어 · 심각도 · 우선순위) → 사람 대신 돌리는 장비(자동화 도구 유형 · 단계별 도구 · 케이스 자동 생성) → 아직 없는 이웃을 흉내 내기(하네스 · 드라이버 · 스텁 · 목) → 조각을 붙이는 순서(하향식 · 상향식 · 빅뱅 · 샌드위치) → 한 장면으로 다시 꿰기 → 다음 장(R24)</div>
 <h2>1. 큰 그림 — 테스트를 돌린 뒤 생기는 세 가지 일</h2><div class="point"><b>핵심 한 줄</b>7.2는 <b>결함을 관리하고</b>(7.2.1), 반복 실행을 <b>도구에 맡기고</b>(7.2.2), 따로 만든 모듈을 <b>순서대로 합쳐 보는</b>(7.2.3) 이야기입니다. 그 사이를 잇는 다리가 테스트 장치(하네스)입니다.</div>
 <div class="duo"><div><p>왜 이 셋이 한 장에 묶였을까요? 통합 테스트를 하는 장면을 떠올리면 이유가 보입니다. 모듈을 합치려면 아직 없는 이웃 모듈을 흉내 낼 장치(하네스)가 필요하고, 합칠 때마다 같은 케이스를 다시 돌리려면 자동화 도구가 필요하고, 합치다 터진 버그는 결함 관리 절차를 타고 개발자에게 갑니다. 세 개념은 한 작업의 다른 면입니다. 책은 결함 관리 → 자동화 도구 → 통합 테스트 순으로 설명하니 오늘도 그 순서를 따릅니다.</p></div><figure><svg viewBox="0 0 360 468" font-family="sans-serif" role="img" aria-label="7.2 애플리케이션 통합 테스트 지도">
@@ -232,7 +233,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
