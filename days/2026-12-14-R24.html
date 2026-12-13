@@ -14,6 +14,7 @@
 <p>지난 <a href="2026-12-13-R23.html">R23</a>에서 QA 담당 민지 님은 결함 관리 도구를 들이고 모듈을 하나씩 붙여 통합 테스트를 마쳤습니다. 그런데 출시 한 달 뒤 결함 장부에 새 건이 올라옵니다. “예약이 1만 건을 넘자 <b>예약 목록 화면이 6초씩 걸린다</b>.” 기능은 멀쩡한데 느린 것이니, 이번에는 테스트가 아니라 <b>성능 개선</b>의 일입니다. 오늘은 책 7장의 7.4 <b>애플리케이션 성능 개선</b>(7.4.1 알고리즘 · 7.4.2 소스 코드 품질 분석 · 7.4.3 코드 최적화)을 이 결함 한 건을 고치는 순서로 풉니다. 먼저 알고리즘을 바꿔 <b>얼마나 빨라지는지</b> 세고, 다음으로 도구로 코드가 <b>얼마나 복잡한지</b> 재고, 마지막으로 다른 사람이 읽기 좋게 <b>다듬습니다</b>. 정렬은 20회 연속 출제된 단골이니 손으로 직접 돌려 보는 구간에서 속도를 늦추세요. 읽기 약 30분입니다.</p>
 <ul><li>알고리즘의 정의 · 표현 4가지 · 특성 5가지를 말하고, 설계 기법 4가지(분할 정복 · 동적 계획법 · 탐욕법 · 백트래킹)를 사례로 구별합니다.</li><li>시간 복잡도 O(1) · O(log₂n) · O(n) · O(n log₂n) · O(n²)의 뜻과 대표 알고리즘을 짝짓고, 순차 검색과 이진 검색(가운데 번호 공식 · 비교 횟수)을 손으로 따라갑니다.</li><li>정렬 6종(퀵 · 합병 · 힙 · 버블 · 삽입 · 선택)의 동작과 최선 · 평균 · 최악 시간을 구별하고, 버블 · 선택 · 삽입의 n회전 결과를 직접 구합니다.</li><li>소스 코드 품질 분석 도구를 정적(pmd · cppcheck · SonarQube · checkstyle · ccm · cobertura)과 동적(Avalanche · Valgrind)으로 가르고, McCabe 순환 복잡도를 두 식으로 계산합니다.</li><li>클린 코드의 뜻 · 효과 · 작성 원칙 5가지와 배드 코드(외계인 · 스파게티), 리팩토링을 구별합니다.</li></ul>
 <div class="glance"><div><b>5</b>알고리즘 특성</div><div><b>4</b>설계 기법</div><div><b>5</b>복잡도 등급</div><div><b>6</b>정렬 알고리즘</div><div><b>6 · 2</b>정적 · 동적 도구</div><div><b>5</b>클린 코드 원칙</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 42분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 20분)</p><audio controls preload="none" src="../assets/audio/R24-1.mp3?v=1219" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 22분)</p><audio controls preload="none" src="../assets/audio/R24-2.mp3?v=1328" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>느린 목록 결함(지도) → 알고리즘이란(정의 · 표현 · 특성 · 설계 기법) → 얼마나 빠른가(시간 복잡도 · 해싱 · 순차/이진 검색) → 예약 목록 정렬하기(정렬 6종 · 손추적) → 코드를 재다(정적 · 동적 분석 도구 · McCabe) → 코드를 다듬다(클린 코드 · 배드 코드 · 리팩토링) → 한 장면으로 다시 꿰기</div>
 <h2>1. 큰 그림 — 느린 화면 하나를 고치는 세 갈래</h2><div class="point"><b>핵심 한 줄</b>7.4는 <b>절차를 바꾸고</b>(알고리즘), <b>복잡함을 재고</b>(품질 분석), <b>읽기 좋게 다듬는</b>(코드 최적화) 이야기입니다. 셋 다 “기능은 그대로 두고 품질을 올린다”는 같은 목표를 갖습니다.</div>
 <div class="duo"><div><p>왜 이 셋이 한 장에 묶였을까요? 개발자 준호 님이 느린 목록 결함을 받았다고 해 봅시다. 코드를 열어 보니 예약 1만 건을 시작 시각 순으로 줄 세우는 부분이 이중 반복문이었습니다. 정렬 방법을 바꾸면 빨라지겠지만, 바꾸기 전에 이 함수가 얼마나 복잡한지(테스트할 경로가 몇 개인지) 재 봐야 안전하게 고칠 수 있습니다. 그리고 고친 코드는 다음 사람이 읽을 수 있어야 합니다. 그래서 책은 알고리즘 → 품질 분석 → 코드 최적화 순으로 설명하고, 오늘도 그 순서를 따릅니다.</p></div><figure><svg viewBox="0 0 360 400" font-family="sans-serif" role="img" aria-label="7.4 지도">
@@ -277,7 +278,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
