@@ -12,6 +12,7 @@
 <h1>D070 · 필름조각 극장 키오스크 — 영화 제목(문자열)·좌석표(배열)·좌석 번호표(포인터)가 티켓 한 장으로 찍혀 나오기까지</h1><div class="meta">2026-12-14 · C2 프로그래밍 언어 활용(C 출력 추적① 배열·포인터·문자열·printf)</div><h1>D070 · 필름조각 극장 키오스크 — 영화 제목(문자열)·좌석표(배열)·좌석 번호표(포인터)가 티켓 한 장으로 찍혀 나오기까지</h1><p class="lead">C2 다섯째 날이자 <b>C 코드 출력 추적</b>의 첫날입니다. 동네 독립 극장 ‘필름조각’의 매표 키오스크가 C로 짜여 있다고 하고, 영화 제목을 담고(문자열), 좌석표를 만들고(배열), 좌석을 가리키고(포인터), 티켓을 찍고(printf), 손님 입력을 받는(scanf) 과정을 한 줄씩 손으로 따라갑니다. 끝에는 12/12에 비었던 이분 검색을 예매번호 찾기로 채웁니다.</p>
 <ul><li>C의 문자열이 <b>널 문자(<code>\0</code>)로 끝나는 <code>char</code> 배열</b>임을 설명하고, <code>strlen·strcpy·strcat·strcmp</code>와 <code>*(s+i)</code>로 문자열 코드의 출력을 손으로 구할 수 있습니다.</li><li><b>배열 이름이 첫 원소의 주소</b>이고 <code>a[i]</code>와 <code>*(a+i)</code>가 같다는 점, 포인터 산술이 자료형 크기 단위로 움직인다는 점으로 주소 값과 2차원 배열 원소를 구할 수 있습니다.</li><li>배열의 <b>부분 초기화(나머지 0)와 미초기화(쓰레기 값)</b>를 구별하고, 반복문으로 배열·문자열을 도는 코드를 값 표로 추적할 수 있습니다.</li><li><code>printf</code>의 서식 지정자·폭·정밀도·0 채움·제어 문자의 출력 모양을 구별하고, <code>scanf</code>에 <code>&amp;</code>가 필요한 이유와 표준 스트림 세 개를 설명할 수 있습니다.</li><li>이분 검색이 <b>정렬된 배열</b>을 절반씩 줄이며 찾는다는 점과 순차 검색과의 비교 횟수 차이(O(log n)과 O(n))를 손으로 셀 수 있습니다.</li></ul>
 <div class="glance"><div><b>8</b>장면</div><div><b>4</b>단계 애니</div><div><b>23</b>그림·표</div><div><b>13</b>원장 행</div><div><b>8</b>확인 문제</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 46분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 23분)</p><audio controls preload="none" src="../assets/audio/D070-1.mp3?v=1381" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 23분)</p><audio controls preload="none" src="../assets/audio/D070-2.mp3?v=1350" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>프로그램 뼈대와 값 표 적는 법 → 영화 제목(문자열) → 좌석표(배열) → 좌석 번호표(포인터) → 티켓 인쇄(printf) → 좌석 입력(scanf) → 헤더 공구함(라이브러리) → 예매번호 찾기(이분 검색). 값을 만들고, 가리키고, 찍고, 받는 순서라 앞 장면이 다음 장면의 재료가 됩니다.</div>
 
 <h2>0. 오늘의 지도와 기본 용어</h2><div class="point"><b>핵심 한 줄</b>C 코드 출력 문제는 “눈으로 읽고 감으로 고르기”가 아니라 “한 줄씩 변수 칸을 고쳐 적기”로 풉니다. 오늘은 그 손풀이를 문자열·배열·포인터·printf 위에서 연습합니다.</div>
@@ -316,7 +317,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
