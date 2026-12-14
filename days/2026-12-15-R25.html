@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
 <body><main>
 <nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
-<h1>R25 · 예약 시스템, 회사와 이어지다 — 표준을 맞추고, 자물쇠를 달고, 잘 붙었나 확인한다</h1><div class="meta">2026-12-15 · A9 1과목 리뉴얼</div><style>main>figure.mermaid{max-width:720px}@media(prefers-color-scheme:dark){.steps figure figcaption{color:#d4d4d8}}pre code{font-size:14px}</style>
+<h1>R25 · 예약 시스템, 회사와 이어지다 — 표준을 맞추고, 자물쇠를 달고, 잘 붙었나 확인한다</h1><div class="meta">2026-12-15 · A9 1과목 리뉴얼</div><div class="box audio"><b>🎧 듣는 강의 (약 36분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 19분)</p><audio controls preload="none" src="../assets/audio/R25-1.mp3?v=1129" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 18분)</p><audio controls preload="none" src="../assets/audio/R25-2.mp3?v=1051" style="width:100%;margin-top:8px"></audio></div>
+<style>main>figure.mermaid{max-width:720px}@media(prefers-color-scheme:dark){.steps figure figcaption{color:#d4d4d8}}pre code{font-size:14px}</style>
 <h1>예약 시스템, 회사와 이어지다 — 표준을 맞추고, 자물쇠를 달고, 잘 붙었나 확인한다</h1>
 <div class="duo"><div><p>지난 <a href="2026-12-14-R24.html">R24</a>에서 예약 목록 6초 문제를 알고리즘과 코드 다듬기로 풀었더니, 이번에는 경영지원팀에서 새 요청이 옵니다. “이제 예약 시스템을 <b>회사의 다른 시스템과 이어 주세요</b>.” 회의를 잡으면 인사 시스템에서 참석자의 사번과 부서를 받아 오고, 메신저로 알림을 보내고, 시작 10분 전에 출입 게이트가 그 회의실 문을 열고, 외부 손님 다과비는 회계 시스템에 넘겨야 합니다. 시스템 하나를 잘 만드는 일과 남의 시스템과 <b>잘 붙이는</b> 일은 다른 일입니다. 오늘은 책 1권의 마지막 장인 8장 <b>인터페이스 구현</b>(8.1 인터페이스 설계 확인 · 8.2 인터페이스 기능 구현 · 검증)을 이 연결 작업의 순서대로 풉니다. 1과목의 마지막 장이고, 내일(R26)은 1과목 전체를 사례 하나로 다시 꿰는 종합입니다. 읽기 약 30분입니다.</p>
 <ul><li>인터페이스 기능 확인(인터페이스 정의서로 내부 모듈 기능 확인)과 데이터 표준 확인(공통 항목 정의 vs 한쪽 변환)을 사례로 설명합니다.</li><li>EAI 구축 유형 4가지(Point-to-Point · Hub &amp; Spoke · Message Bus · Hybrid)를 구조와 장단점으로 구별하고, ESB(서비스 중심 · 느슨한 결합)와 EAI의 차이를 말합니다.</li><li>인터페이스 보안 취약점, 시큐어 코딩 7대 적용 대상, DB 암호화 3기법(API · Plug-in · Hybrid)을 짝지어 설명합니다.</li><li>암호화 전송 기술 IPSec(AH · ESP · IKE, 전송 · 터널 모드) · SSL/TLS · S-HTTP를 계층과 보호 단위로 가릅니다.</li><li>데이터 포맷(JSON · XML · YAML), 교환 기술(REST · AJAX), 구현 검증 도구 6가지(xUnit · STAF · FitNesse · NTAF · Selenium · watir)를 고르고 가짜 보기(ESB · Foxbase · AJTML)를 걸러 냅니다.</li></ul></div><figure><svg viewBox="0 0 360 486" font-family="sans-serif" role="img" aria-label="예약 시스템과 인사·메신저·출입·회계 네 시스템, 오늘의 다섯 단계">
@@ -224,7 +225,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
