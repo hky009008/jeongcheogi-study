@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>D072 보드게임 카페 주사위숲 관리 프로그램 — 회원 한 명(객체)을 찍어 내는 틀(클래스)이 테이블 종류(상속)와 출입 규칙(접근 제어자)으로 자라기까지</title>
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
+<body><main>
+<nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
+<h1>D072 · 보드게임 카페 주사위숲 관리 프로그램 — 회원 한 명(객체)을 찍어 내는 틀(클래스)이 테이블 종류(상속)와 출입 규칙(접근 제어자)으로 자라기까지</h1><div class="meta">2026-12-16 · C2 프로그래밍 언어 활용(Java 클래스·상속·생성자·접근 제어자)</div><h1>D072 · 보드게임 카페 주사위숲 관리 프로그램 — 회원 한 명(객체)을 찍어 내는 틀(클래스)이 테이블 종류(상속)와 출입 규칙(접근 제어자)으로 자라기까지</h1><p class="lead">C 출력 추적 이틀(<a href="2026-12-14-D070.html">D070</a>·<a href="2026-12-15-D071.html">D071</a>)을 마치고 오늘은 Java로 넘어갑니다. 어제는 데이터를 구조체로 묶고 동작은 함수로 따로 맡겼어요. 오늘은 동네 보드게임 카페 ‘주사위숲’의 관리 프로그램을 Java로 짜면서, 데이터와 동작을 <b>한 틀(클래스)</b>에 넣고, 그 틀을 <b>이어받고(상속)</b>, <b>누가 어디까지 볼지(접근 제어자)</b> 정합니다. 마지막에는 어제처럼 값 칸을 그려 코드 하나를 끝까지 따라가요.</p>
+<ul><li><b>Java의 특징 5가지</b>(분산 처리·가비지 컬렉션·운영체제 독립·멀티스레드·동적 로딩)와 <b>원시 타입 8종·참조 타입</b>을 구별하고, 소스 → 바이트코드 → JVM 실행 흐름과 출력 메서드 <code>print</code>·<code>println</code>·<code>printf</code>를 설명할 수 있습니다.</li><li><b>클래스·객체(인스턴스)·<code>new</code>·<code>this</code></b>를 구별하고, <b>생성자</b>의 규칙(클래스 이름과 같고 반환 타입 없음, 기본 생성자가 생기는 조건)과 상속에서 <b>부모 생성자 → 자식 생성자</b> 출력 순서를 값 표로 구할 수 있습니다.</li><li><b>오버로딩</b>(한 클래스·매개변수가 다름)과 <b>오버라이딩</b>(상속·같은 모양으로 다시 정의)을 구별하고, 부모 타입 변수에 자식 객체를 담아 부를 때 어느 메서드가 도는지 추적할 수 있습니다.</li><li><b>접근 제어자 4종</b>의 허용 범위를 표로 말하고, <code>internal</code>·<code>package</code>가 Java 접근 제어자가 아님과 <code>private</code> = 비공개임을 구별하며, Java <code>static</code>과 C <code>static</code>의 뜻 차이를 설명할 수 있습니다.</li><li>후위 증감·삼항·배열 인자·객체 필드 수정이 섞인 <b>Java 코드 한 개</b>를 값 칸으로 끝까지 추적하고, 기본형은 값이, 배열·객체는 주소가 복사된다는 차이를 설명할 수 있습니다.</li></ul>
+<div class="glance"><div><b>8</b>장면</div><div><b>4</b>단계 애니</div><div><b>18</b>그림·표</div><div><b>11</b>원장·인계 행</div><div><b>5</b>확인 문제</div></div>
+<div class="box"><b>오늘 이야기의 흐름</b>Java가 어떤 언어인지 → 회원 정보와 동작을 한 틀(클래스)에 → 그 틀로 객체가 태어나는 순서(생성자) → 공통 틀을 이어받는 테이블 종류(상속) → 같은 이름 메서드 두 가지(오버로딩·오버라이딩) → 누가 어디까지 보나(접근 제어자) → 객체가 아니라 클래스에 붙는 것(static) → 메서드에 넘긴 값이 어떻게 되나(참조 전달). 앞 장면의 결과물이 다음 장면의 재료가 됩니다.</div>
+
+<h2>0. 오늘의 지도와 기본 용어</h2><div class="point"><b>핵심 한 줄</b>클래스는 데이터(필드)와 동작(메서드)을 한데 묶은 설계도이고, 객체는 그 설계도로 <code>new</code>를 해서 실제로 만든 것입니다. 오늘 나오는 문법은 전부 “틀을 어떻게 만들고, 물려주고, 열어 두느냐”에 관한 이야기예요.</div>
+<div class="duo"><div><p>어제 C 코드에서는 세탁기 정보를 구조체에 담고, 그 구조체를 다루는 함수를 바깥에 따로 두었습니다. 데이터와 그 데이터를 다루는 코드가 떨어져 있으니, 누가 어떤 함수로 어떤 멤버를 고쳤는지 추적하기 어려웠죠. 오늘은 그 둘을 한 가게에 모읍니다. 장부(데이터)를 든 직원(메서드)이 같은 가게에 서 있으니, “손님은 어디까지 들어올 수 있나” 같은 출입 규칙 얘기가 자연스럽게 따라옵니다.</p></div><figure><svg viewBox="0 0 360 446" font-family="sans-serif" role="img" aria-label="오늘 여덟 장면의 흐름">
+<rect width="360" height="446" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d072a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><path d="M180 84 L180 94" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><path d="M180 134 L180 144" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><path d="M180 184 L180 194" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><path d="M180 234 L180 244" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><path d="M180 284 L180 294" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><path d="M180 334 L180 344" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><path d="M180 384 L180 394" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072a)"/><text x="180" y="26" font-size="15" font-weight="700" fill="#222" text-anchor="middle">주사위숲 관리 프로그램 여덟 장면</text><rect x="16" y="44" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="61" font-size="14" font-weight="700" fill="#222">① Java라는 언어</text><text x="28" y="78" font-size="14" fill="#444">바이트코드 · JVM · 원시 타입</text><text x="332" y="61" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="end">기출 19회</text><rect x="16" y="94" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="111" font-size="14" font-weight="700" fill="#222">② 틀과 실체</text><text x="28" y="128" font-size="14" fill="#444">클래스 · 객체 · new · this</text><rect x="16" y="144" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="161" font-size="14" font-weight="700" fill="#222">③ 태어나는 순서</text><text x="28" y="178" font-size="14" fill="#444">생성자 · this(…)</text><rect x="16" y="194" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="211" font-size="14" font-weight="700" fill="#222">④ 틀 이어받기</text><text x="28" y="228" font-size="14" fill="#444">상속 extends · super</text><rect x="16" y="244" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="261" font-size="14" font-weight="700" fill="#222">⑤ 같은 이름 두 가지</text><text x="28" y="278" font-size="14" fill="#444">오버로딩 · 오버라이딩</text><rect x="16" y="294" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="311" font-size="14" font-weight="700" fill="#222">⑥ 어디까지 열까</text><text x="28" y="328" font-size="14" fill="#444">접근 제어자 4종</text><text x="332" y="311" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="end">함정 3회</text><rect x="16" y="344" width="328" height="40" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="28" y="361" font-size="14" font-weight="700" fill="#222">⑦ 클래스의 몫</text><text x="28" y="378" font-size="14" fill="#444">static 필드 · 메서드</text><rect x="16" y="394" width="328" height="40" rx="8" fill="#fff4e0" stroke="#b5730d" stroke-width="2" stroke-dasharray="6 4"/><text x="28" y="411" font-size="14" font-weight="700" fill="#222">⑧ 값 칸 따라가기</text><text x="28" y="428" font-size="14" fill="#444">참조 전달 · 출력 추적</text><text x="332" y="411" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="end">기출 14회</text>
+</svg><figcaption>그림 1. 오늘의 지도. ①에서 언어를 알고, ②~⑦에서 클래스 문법을 하나씩 쌓고, ⑧에서 값 칸으로 한 번에 따라갑니다. 빨간 숫자는 20회 기출 중 나온 회차예요.</figcaption></figure></div>
+
+<p>본문에 자주 나오는 낱말을 먼저 정리합니다. 장면마다 다시 풀어 쓰지만 처음 볼 때 막히지 않도록 뜻을 먼저 둡니다.</p>
+<table><tr><th>용어</th><th>뜻</th><th>주사위숲 예</th></tr>
+<tr><td>필드</td><td>클래스 안에 선언한 변수. 객체마다 하나씩 생기는 상태(속성).</td><td>회원의 이름·스탬프 수</td></tr>
+<tr><td>메서드</td><td>클래스 안에 정의한 함수. 그 객체의 필드를 읽고 고치는 동작.</td><td><code>stamp()</code>(스탬프 하나 찍기)</td></tr>
+<tr><td>객체 · 인스턴스</td><td>클래스로 <code>new</code>를 해서 만든 실체. 같은 클래스에서 만든 객체를 그 클래스의 인스턴스라고 부릅니다.</td><td>회원 ‘민’, 회원 ‘하늘’</td></tr>
+<tr><td>참조</td><td>객체가 있는 위치(주소) 값. 클래스 타입 변수에는 객체가 아니라 참조가 들어갑니다.</td><td><code>Member m</code>에 든 것</td></tr>
+<tr><td>패키지</td><td>관련된 클래스를 묶는 폴더 같은 이름공간. 접근 제어자의 경계가 됩니다.</td><td><code>cafe.member</code>, <code>cafe.table</code></td></tr></table>
+
+<h2>장면 ① 먼저 Java라는 언어 — 바이트코드와 JVM <span class="tag">기출 19회</span></h2><div class="point"><b>핵심 한 줄</b>Java는 소스를 기계어가 아니라 <b>바이트코드</b>로 컴파일하고, 운영체제마다 있는 <b>JVM</b>(자바 가상 머신)이 그 바이트코드를 실행하는 객체지향 언어입니다. 그래서 한 번 컴파일한 파일이 운영체제가 달라도 그대로 돕니다.</div>
+<h3>Java는 무엇이고 왜 이런 구조인가</h3>
+<div class="duo"><div><p><b>정의:</b> Java는 클래스를 기본 단위로 프로그램을 짜는 객체지향 언어로, 소스 파일(<code>.java</code>)을 <code>javac</code>가 바이트코드(<code>.class</code>)로 바꾸고 JVM이 그 바이트코드를 읽어 실행합니다. 바이트코드는 특정 CPU의 기계어가 아니라 JVM이 알아듣는 중간 명령어예요.</p>
+<p>왜 이렇게 한 단계를 더 두었을까요? C는 컴파일하면 그 운영체제·CPU 전용 실행 파일이 나와서, Windows용과 Linux용을 따로 만들어야 합니다. Java는 “운영체제마다 다른 부분”을 JVM 쪽에 몰아 두고 프로그램은 바이트코드 하나로 통일했어요. 대신 실행할 때 JVM이 한 번 더 번역해야 하니, 그 비용은 JVM이 실행 중에 자주 쓰는 코드를 기계어로 바꿔 두는 방식으로 줄입니다.</p></div><figure><svg viewBox="0 0 360 294" font-family="sans-serif" role="img" aria-label="자바 소스가 바이트코드로 컴파일되고 운영체제별 JVM이 실행하는 흐름">
+<rect width="360" height="294" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d072b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><path d="M180 78 L180 112" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072b)"/><path d="M180 160 L60 196" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072b)"/><path d="M180 160 L180 196" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072b)"/><path d="M180 160 L300 196" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d072b)"/><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">한 번 컴파일, 어디서나 실행</text><rect x="90" y="36" width="180" height="42" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="54" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">Cafe.java</text><text x="180" y="71" font-size="14" fill="#444" text-anchor="middle">사람이 쓴 소스</text><text x="192" y="100" font-size="14" font-weight="700" fill="#b5730d">javac 컴파일</text><rect x="90" y="118" width="180" height="42" rx="8" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="180" y="136" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">Cafe.class</text><text x="180" y="153" font-size="14" fill="#444" text-anchor="middle">바이트코드</text><rect x="14" y="200" width="104" height="52" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="66" y="222" font-size="14" font-weight="700" fill="#222" text-anchor="middle">JVM</text><text x="66" y="242" font-size="14" fill="#444" text-anchor="middle">Windows</text><rect x="128" y="200" width="104" height="52" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="222" font-size="14" font-weight="700" fill="#222" text-anchor="middle">JVM</text><text x="180" y="242" font-size="14" fill="#444" text-anchor="middle">Linux</text><rect x="242" y="200" width="104" height="52" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="294" y="222" font-size="14" font-weight="700" fill="#222" text-anchor="middle">JVM</text><text x="294" y="242" font-size="14" fill="#444" text-anchor="middle">macOS</text><text x="180" y="280" font-size="14" font-weight="700" fill="#222" text-anchor="middle">같은 .class 파일을 OS마다 있는 JVM이 실행</text>
+</svg><figcaption>그림 2. javac는 기계어가 아니라 바이트코드를 만듭니다. 운영체제마다 다른 건 JVM 쪽이라, 같은 .class 파일이 그대로 돕니다.</figcaption></figure></div>
+
+<h3>시험에 나오는 Java의 특징 다섯 가지</h3>
+<p>시험은 Java의 특징을 다섯 개로 묶어 묻고, 그중 <b>아닌 것</b>을 고르게 하는 경우가 많습니다. 하나씩 이유와 함께 기억하면 섞인 선지가 바로 보여요.</p>
+<table><tr><th>특징</th><th>무슨 뜻인가</th></tr>
+<tr><td>분산 처리 지원</td><td>네트워크로 이어진 여러 컴퓨터가 일을 나눠 하는 환경을 처음부터 염두에 두고 설계했고, 네트워크 통신 라이브러리를 기본으로 갖추고 있습니다.</td></tr>
+<tr><td>가비지 컬렉션(GC)</td><td>더는 어떤 변수도 가리키지 않는 객체를 JVM의 가비지 컬렉터가 찾아 메모리를 자동으로 회수합니다. C의 <code>free</code>를 프로그래머가 부르지 않아요.</td></tr>
+<tr><td>운영체제 독립</td><td>바이트코드를 JVM이 실행하므로, 같은 <code>.class</code>가 JVM이 있는 어느 운영체제에서든 돕니다.</td></tr>
+<tr><td>멀티스레드 지원</td><td>한 프로그램 안에서 여러 흐름(스레드)을 동시에 돌리는 기능을 언어와 표준 라이브러리가 직접 지원합니다.</td></tr>
+<tr><td>동적 로딩</td><td>프로그램 시작 때 모든 클래스를 다 올리지 않고, 실행 중에 필요해진 클래스를 그때 메모리에 불러옵니다.</td></tr></table>
+<p>Oracle 공식 소개는 이보다 많은 낱말(단순함, 견고함, 보안, 고성능 등)로 Java를 설명합니다. 시험용으로는 위 다섯 개를 한 묶음으로 외우고, “포인터 연산을 직접 지원한다”나 “프로그래머가 메모리를 직접 해제해야 한다” 같은 C의 성질이 섞이면 그게 정답 후보라고 보면 됩니다.</p>
+<h3>주변 언어와의 관계 — 절차형 언어, 스크립트 언어</h3>
+<p>어제까지 다룬 C는 절차형 언어입니다. 절차형 언어는 프로그램을 위에서 아래로 실행되는 명령과 함수 호출의 순서로 짜는 방식이라, 데이터(구조체)와 그 데이터를 다루는 함수가 따로 떨어져 있어요. Java는 같은 일을 데이터와 동작을 묶은 객체 단위로 짜는 객체지향 언어입니다. 두 방식의 장단점 비교는 이틀 뒤(D074) 언어 특성 정리에서 이어집니다.</p>
+<p>이름이 비슷한 JavaScript는 Java와 전혀 다른 언어예요. JavaScript는 미리 컴파일하지 않고 브라우저 같은 실행 환경이 소스를 바로 해석해 실행하는 스크립트 언어로, 바이트코드·JVM과는 관계가 없습니다. 스크립트 언어는 짧은 코드를 빨리 고쳐 돌려 보기 좋은 대신 실행 속도는 컴파일 언어보다 느린 편이고, 내일 볼 Python도 이 계열에 속해요.</p>
+<h3>원시 타입 8종과 참조 타입</h3>
+<p><b>정의:</b> 원시 타입(primitive type)은 값 자체를 변수 칸에 바로 담는 Java의 기본 자료형 8가지이고, 참조 타입(reference type)은 객체가 있는 곳의 주소를 담는 자료형입니다. 클래스·배열·<code>String</code>이 모두 참조 타입이에요. <code>String</code>은 큰따옴표 리터럴을 쓸 수 있어 원시 타입처럼 보이지만 클래스입니다.</p>
+<p>원시 타입은 크기가 운영체제와 상관없이 정해져 있다는 점이 C와 다릅니다. C의 <code>int</code>는 환경에 따라 크기가 달라질 수 있지만, Java의 <code>int</code>는 어디서나 4바이트예요. 문자 <code>char</code>가 1바이트가 아니라 <b>2바이트</b>(유니코드 한 글자)라는 점도 C와 헷갈리기 쉬운 곳입니다.</p>
+<table class="tight"><tr><th>타입</th><th>크기</th><th>담는 것</th><th>주사위숲 예</th></tr><tr><td><code>byte</code></td><td>1바이트</td><td>정수</td><td>주사위 눈 3</td></tr><tr><td><code>short</code></td><td>2바이트</td><td>정수</td><td>좌석 번호 120</td></tr><tr><td><code>int</code></td><td>4바이트</td><td>정수(기본)</td><td>스탬프 수 12</td></tr><tr><td><code>long</code></td><td>8바이트</td><td>정수</td><td>누적 결제액</td></tr><tr><td><code>float</code></td><td>4바이트</td><td>실수</td><td>평점 4.5f</td></tr><tr><td><code>double</code></td><td>8바이트</td><td>실수(기본)</td><td>이용 시간 1.5</td></tr><tr><td><code>char</code></td><td>2바이트</td><td>문자 하나(유니코드)</td><td>&#x27;A&#x27;</td></tr><tr><td><code>boolean</code></td><td>크기 명시 안 됨</td><td>참·거짓</td><td>true</td></tr><tr class="hi"><td><code>String</code>·배열·클래스</td><td>주소 한 칸</td><td>객체가 있는 곳(참조)</td><td><code>Member m</code></td></tr></table>
+<p>이 구분이 오늘 마지막 장면의 열쇠입니다. 원시 타입 변수를 다른 변수에 대입하거나 메서드에 넘기면 <b>값</b>이 복사되고, 참조 타입은 <b>주소</b>가 복사되거든요. 주소가 복사되면 두 변수가 같은 객체를 함께 보게 됩니다.</p>
+<h3>프로그램의 입구 — main과 출력 메서드</h3>
+<p>Java 프로그램은 <code>public static void main(String[] args)</code>라는 정해진 모양의 메서드에서 시작합니다. 낱말마다 뜻이 있어요. <code>public</code>은 JVM이 밖에서 부를 수 있게 열어 두는 것, <code>static</code>은 객체를 만들지 않고도 부를 수 있게 하는 것(장면 ⑦), <code>void</code>는 돌려주는 값이 없다는 것, <code>String[] args</code>는 실행할 때 넘긴 문자열들을 받는 배열입니다. <code>public</code> 클래스는 파일 이름과 클래스 이름이 같아야 해서, <code>public class Cafe</code>는 <code>Cafe.java</code>에 둡니다.</p>
+<p>이 <code>System</code>이나 <code>String</code>은 우리가 만든 클래스가 아니라 Java가 기본으로 주는 표준 라이브러리(Java API)에 들어 있습니다. 라이브러리는 자주 쓰는 기능을 미리 만들어 모아 둔 코드 묶음이라 문자열 처리·수학 계산·파일·네트워크를 직접 짜지 않고 가져다 씁니다. 그중 <code>java.lang</code> 패키지(<code>System</code>·<code>String</code>·<code>Math</code>)는 <code>import</code> 없이 바로 쓸 수 있어요. 난수를 만드는 <code>Random</code>이나 <code>Scanner</code>처럼 <code>java.util</code>에 있는 클래스는 파일 맨 위에 <code>import java.util.*;</code>를 적어야 쓸 수 있습니다. 코드 빈칸 문제에서 무작위 수나 입력을 다루는 코드가 나오면 괄호에 들어갈 패키지 이름이 <code>java.util</code>인 이유가 이것이에요.</p>
+<p>표준 입출력은 프로그램이 따로 지정하지 않아도 기본으로 연결된 입력 통로(보통 키보드)와 출력 통로(보통 화면)입니다. Java에서는 <code>System.in</code>이 표준 입력, <code>System.out</code>이 표준 출력이고, 키보드 입력은 보통 <code>Scanner</code> 클래스로 감싸서 읽어요. 어제 C의 <code>scanf</code>·<code>printf</code>가 하던 일을 이 두 통로가 맡습니다.</p>
+<p>화면 출력은 <code>System.out</code>의 세 메서드로 합니다. <code>print</code>는 줄을 바꾸지 않고, <code>println</code>은 출력 뒤 줄을 바꾸고, <code>printf</code>는 C처럼 <code>%d</code>·<code>%s</code> 서식 문자를 씁니다. 출제자는 여기에 <code>printing</code>이나 <code>printline</code> 같은 그럴듯한 이름을 하나 끼워 넣고 기다려요. 있는 건 딱 셋입니다. 서식 문자열 안의 <code>\t</code>는 탭 간격만큼 커서를 띄우고 <code>\n</code>은 줄을 바꾸는 제어 문자로, C의 <code>printf</code>와 똑같이 씁니다(<code>\r</code>·<code>\b</code>와 헷갈리게 섞은 선지가 기출에 나왔어요).</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>① <b>Java 출력 메서드가 아닌 것</b>(3회): <code>print</code>·<code>println</code>·<code>printf</code> 사이에 없는 이름(<code>printing</code>)을 섞습니다. ② <b>가비지 컬렉터</b>(4회): “프로그램이 쓰다가 아무도 참조하지 않게 된 메모리를 자동으로 회수하는 모듈”의 이름을 묻습니다. 소멸자나 <code>free</code>를 고르게 유도해요. ③ 변수·자료형 설명 중 틀린 것(3회): <code>char</code> 크기, <code>String</code>이 원시 타입이라는 식의 함정이 섞입니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 바이트코드·JVM·원시/참조 타입이라는 바닥을 깔았습니다. 그래서 다음 장면은 이 언어에서 데이터와 동작을 한 틀로 묶는 문법, 클래스입니다.</p>
+
+<h2>장면 ② 구조체 + 함수 = 클래스 — 틀과 실체</h2><div class="point"><b>핵심 한 줄</b>클래스는 객체를 만들기 위해 필드와 메서드를 정의한 틀이고, 객체(인스턴스)는 그 틀로 <code>new</code>를 해서 만든 실체입니다. 클래스 타입 변수에는 객체 자체가 아니라 객체를 가리키는 참조가 들어갑니다.</div>
+<h3>클래스와 객체, 인스턴스</h3>
+<p><b>정의:</b> 클래스(class)는 같은 종류의 객체들이 가질 <b>필드(데이터)</b>와 <b>메서드(동작)</b>를 정의해 둔 틀입니다. 객체(object)는 그 틀로 실제로 만든 것이고, 어떤 클래스로 만들어졌는지를 강조할 때 그 클래스의 인스턴스(instance)라고 부릅니다. C에는 클래스가 없어서 구조체(데이터)와 함수(동작)를 따로 두어야 했어요.</p>
+<p>클래스는 쿠키 틀이고 객체는 구워 나온 쿠키예요. 틀을 먹을 수는 없고, <code>new</code>는 반죽을 틀에 눌러 쿠키 하나를 찍어 내는 일입니다. 같은 틀로 찍은 쿠키라도 위에 올린 초코칩 개수(필드 값)는 저마다 다를 수 있어요.</p>
+<pre><code>class Member {
+    private String name;      // 필드: 회원 이름
+    private int stamps;       // 필드: 스탬프 수(처음엔 0)
+
+    Member(String name) {     // 생성자: new 할 때 한 번 실행
+        this.name = name;
+    }
+    void stamp() { stamps++; }              // 메서드: 스탬프 하나
+    int getStamps() { return stamps; }      // 메서드: 스탬프 수 읽기
+}</code></pre>
+<p>필드는 객체마다 따로 생깁니다. 회원 ‘민’과 회원 ‘하늘’을 만들면 <code>stamps</code> 칸도 두 개가 생기고, 민에게 스탬프를 찍어도 하늘의 칸은 그대로예요. 메서드 안에서 <code>stamps</code>라고만 쓰면 “지금 이 메서드를 부른 그 객체의” <code>stamps</code>를 뜻합니다.</p>
+<h3><code>new</code>가 하는 일과 참조 변수</h3>
+<p><b>정의:</b> <code>new 클래스명(인자)</code>는 힙(heap)이라는 메모리 영역에 객체 칸을 만들고, 생성자를 불러 필드를 초기화한 뒤, 그 객체의 <b>참조(주소)</b>를 돌려주는 연산자입니다. <code>Member a = new Member("min");</code>에서 변수 <code>a</code>에 들어가는 건 그 참조예요.</p>
+<div class="box"><b>동작 순서</b>① 힙에 객체 칸을 만들고 필드를 기본값으로 채운다<br>② 생성자를 실행해 필드에 원하는 값을 넣는다<br>③ 객체의 참조를 돌려주고, 변수가 그 참조를 저장한다</div>
+<div class="duo"><div><p>변수에 객체가 들어 있다고 생각하면 곤란해요. 변수에는 객체가 사는 집 주소가 적힌 쪽지만 들어 있습니다. 쪽지를 복사해도 집은 한 채라서, <code>Member b = a;</code> 다음에 <code>b</code>로 스탬프를 두 번 찍으면 <code>a.getStamps()</code>도 2가 나와요(직접 실행해 확인). 어제 C에서 포인터 두 개가 같은 구조체를 가리킬 때와 같은 현상인데, Java는 포인터 연산(<code>p + 1</code> 같은 것)을 허용하지 않고 이 “가리키기”만 남겼습니다.</p></div><figure><svg viewBox="0 0 360 300" font-family="sans-serif" role="img" aria-label="변수 a와 b가 같은 Member 객체 하나를 가리키는 모양">
+<rect width="360" height="300" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d072c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a5db0"/></marker></defs><path d="M120 75 L206 100" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072c)"/><path d="M120 135 L206 118" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072c)"/><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">변수에는 주소만, 객체는 힙에 하나</text><text x="66" y="48" font-size="14" font-weight="700" fill="#444" text-anchor="middle">변수 칸</text><text x="278" y="48" font-size="14" font-weight="700" fill="#444" text-anchor="middle">힙(객체가 사는 곳)</text><rect x="16" y="58" width="104" height="34" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="30" y="80" font-size="15" font-weight="700" fill="#222" font-family="monospace">a</text><text x="108" y="80" font-size="14" fill="#444" text-anchor="end" font-family="monospace">#7</text><rect x="16" y="118" width="104" height="34" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="30" y="140" font-size="15" font-weight="700" fill="#222" font-family="monospace">b</text><text x="108" y="140" font-size="14" fill="#444" text-anchor="end" font-family="monospace">#7</text><rect x="210" y="62" width="136" height="96" rx="8" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="278" y="84" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Member 객체 #7</text><text x="222" y="110" font-size="14" fill="#222" font-family="monospace">name  &quot;min&quot;</text><text x="222" y="134" font-size="14" font-weight="700" fill="#222" font-family="monospace">stamps 2</text><text x="180" y="192" font-size="14" fill="#222" text-anchor="middle">Member b = a;  → 주소 #7만 복사</text><text x="180" y="214" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">b.stamp() 두 번 → a.getStamps()도 2</text><rect x="16" y="232" width="328" height="56" rx="6" fill="#ffffff" stroke="#999" stroke-width="1"/><text x="28" y="254" font-size="14" fill="#444">C였다면: 구조체 변수는 .  포인터는 -></text><text x="28" y="276" font-size="14" font-weight="700" fill="#222">Java는 늘 참조를 통해 쓰므로 . 하나</text>
+</svg><figcaption>그림 4. 변수 a·b에 든 건 객체가 아니라 같은 주소 #7입니다. 그래서 b로 고친 내용이 a로도 보여요. (#7은 설명용 표기예요. Java는 실제 주소를 보여 주지 않습니다.)</figcaption></figure></div>
+
+<h3><code>this</code> — 지금 이 객체 자신</h3>
+<p><b>정의:</b> <code>this</code>는 인스턴스 메서드나 생성자 안에서 <b>그 메서드를 실행 중인 객체 자신</b>을 가리키는 참조입니다. 가장 흔한 쓰임은 필드와 매개변수 이름이 같을 때 둘을 구분하는 것이에요. <code>this.name = name;</code>은 “이 객체의 필드 name에 매개변수 name 값을 넣어라”라는 뜻입니다.</p>
+<p><code>this</code>를 빼고 <code>name = name;</code>이라고 쓰면 두 <code>name</code> 모두 매개변수를 뜻해서 필드는 null 그대로 남습니다. 컴파일 오류도 안 나서 더 얄미운 실수예요. <code>this</code>의 두 번째 쓰임인 <code>this(…)</code>(같은 클래스의 다른 생성자 부르기)는 다음 장면에서 봅니다. Python에서는 같은 역할을 <code>self</code>가 맡는데, 이건 내일(D073) 다룹니다.</p>
+<h3>필드 기본값과 지역변수</h3>
+<p>필드는 생성자에서 값을 넣지 않아도 <code>new</code> 순간에 <b>기본값</b>이 들어갑니다. 숫자형은 0(실수는 0.0), <code>boolean</code>은 false, 참조 타입은 null이에요(직접 실행: <code>0 false null 0.0</code>). 반면 메서드 안에서 선언한 <b>지역변수</b>는 기본값이 없어서, 값을 넣기 전에 읽으면 컴파일 오류가 납니다. 어제 C에서 초기화 안 한 지역변수가 쓰레기 값을 냈던 것과 달리, Java는 아예 컴파일을 막아요.</p>
+<p class="hint">↔ 표가 넓어요. 옆으로 밀어서 보세요</p><table><tr><th>변수 종류</th><th>어디에 선언</th><th>언제까지 사나</th><th>초기화 안 하면</th></tr>
+<tr><td>인스턴스 필드</td><td>클래스 안, 메서드 밖</td><td>객체가 살아 있는 동안</td><td>기본값(0·false·null)</td></tr>
+<tr><td>static 필드</td><td>클래스 안, <code>static</code> 붙임</td><td>클래스가 메모리에 있는 동안</td><td>기본값</td></tr>
+<tr><td>지역변수·매개변수</td><td>메서드 안·괄호 안</td><td>그 메서드 호출 동안</td><td>읽으면 컴파일 오류</td></tr></table>
+<h3>소멸자는 없고 가비지 컬렉터가 있다</h3>
+<p><b>정의:</b> 소멸자(destructor)는 객체의 수명이 끝날 때 자동으로 불려 정리 작업을 하는 특수 메서드입니다. C++은 클래스 이름 앞에 <code>~</code>를 붙인 소멸자를 두고, Python은 <code>del</code>로 객체를 지울 때 소멸자 역할의 메서드가 불립니다. Java에는 이런 소멸자 문법이 없어요.</p>
+<p>그 대신 Java는 장면 ①의 가비지 컬렉션에 맡깁니다. 어떤 변수도 그 객체의 참조를 갖고 있지 않으면 가비지 컬렉터가 알아서 메모리를 회수해요. 프로그래머는 “언제 지울지”를 정하지 않아도 되는 대신, “정확히 언제 지워질지”도 알 수 없습니다.</p>
+<p>함수 프로토타입도 Java에서는 필요 없어집니다. C는 위에서 아래로 읽으며 컴파일하므로, 아래쪽에 정의한 함수를 위에서 부르려면 함수 프로토타입(반환 타입·이름·매개변수만 적은 선언 한 줄)으로 모양을 먼저 알려야 했어요. Java 컴파일러는 클래스 전체를 보고 메서드 목록을 먼저 파악하므로, 메서드를 클래스 안 어디에 정의하든 순서와 상관없이 부를 수 있습니다.</p>
+<p>정리하면 어제의 C 문법과 오늘의 Java 문법은 이렇게 대응합니다. 새 개념이 아니라 어제 배운 것의 Java식 이름이에요.</p>
+<table><tr><th>어제 C</th><th>오늘 Java</th></tr>
+<tr><td>구조체 멤버</td><td>필드</td></tr>
+<tr><td>구조체를 다루는 바깥 함수</td><td>클래스 안의 메서드</td></tr>
+<tr><td><code>malloc</code>으로 공간 잡기</td><td><code>new</code>(공간 + 생성자 + 참조 반환)</td></tr>
+<tr><td>포인터(<code>-&gt;</code>)</td><td>참조(<code>.</code> 하나로 접근, 포인터 연산 없음)</td></tr>
+<tr><td><code>free</code>로 직접 해제</td><td>가비지 컬렉터가 자동 회수</td></tr></table>
+<p><b>→ 이 장면의 결과물:</b> 회원 객체를 찍어 내는 <code>Member</code> 틀과, 변수에는 주소만 담긴다는 감각이 생겼습니다. 그래서 다음 장면은 <code>new</code>의 ②번, 생성자를 자세히 봅니다.</p>
+
+<h2>장면 ③ 객체가 태어나는 순서 — 생성자</h2><div class="point"><b>핵심 한 줄</b>생성자는 <code>new</code>로 객체를 만들 때 자동으로 한 번 실행되어 필드를 초기화하는 특수한 메서드입니다. <b>이름이 클래스 이름과 같고 반환 타입을 쓰지 않습니다.</b></div>
+<h3>생성자란 무엇이고 왜 필요한가</h3>
+<p><b>정의:</b> 생성자(constructor)는 객체가 생성될 때 자동으로 호출되어 그 객체를 쓸 수 있는 상태로 만들어 주는 블록입니다. 모양은 메서드와 비슷하지만 이름이 클래스 이름과 똑같고, <code>void</code>조차 쓰지 않아요. <code>void Member(…)</code>라고 쓰면 생성자가 아니라 우연히 클래스 이름을 한 일반 메서드가 됩니다.</p>
+<p>생성자가 없다면 객체를 만든 뒤 필드를 하나하나 따로 채워야 하고, 깜빡 빠뜨린 필드는 null인 채로 돌아다닙니다. 생성자는 “이 객체는 이름 없이 태어날 수 없다”처럼 태어날 때의 약속을 강제하는 장치예요.</p>
+<h3>기본 생성자는 언제 생기나</h3>
+<p>클래스에 생성자를 <b>하나도 쓰지 않으면</b> 컴파일러가 매개변수 없고 하는 일도 없는 <b>기본 생성자</b>를 대신 넣어 줍니다. 그래서 생성자 없는 클래스도 <code>new Shop()</code>이 됩니다. 하지만 매개변수가 있는 생성자를 하나라도 직접 쓰면 컴파일러는 기본 생성자를 넣지 않아요. <code>Shop(int n)</code>만 있는 클래스에 <code>new Shop()</code>을 쓰면 컴파일 오류가 납니다(직접 컴파일해 확인). 인자 없이도 만들고 싶으면 <code>Shop()</code>을 직접 하나 더 써야 해요.</p>
+<h3>생성자 오버로딩과 <code>this(…)</code></h3>
+<p>생성자도 매개변수 모양만 다르면 여러 개를 둘 수 있습니다(장면 ⑤의 오버로딩을 생성자에 적용한 것). 이때 비슷한 초기화 코드를 생성자마다 복사하지 않으려고, 한 생성자가 다른 생성자를 부르는 <code>this(…)</code>를 씁니다. 규칙은 하나, <b><code>this(…)</code>는 생성자의 첫 줄</b>에만 올 수 있어요.</p>
+<pre><code>class GameTable extends Table {          // 장면 ④에서 볼 상속
+    String game;
+    GameTable(int seats, String game) {
+        super(seats);                     // 부모 생성자 먼저
+        this.game = game;
+        System.out.print("G ");
+    }
+    GameTable(int seats) {
+        this(seats, "halli");             // 게임을 안 정하면 기본 게임으로
+    }
+}</code></pre>
+<div class="box"><b>먼저 예상해 보기</b>부모 <code>Table</code>의 생성자는 <code>"T" + seats + " "</code>를 찍습니다. <code>new GameTable(4)</code> 한 줄을 실행하면 T가 먼저일까요, G가 먼저일까요?</div>
+<div class="steps" data-title="new GameTable(4) 한 줄이 실행되는 여섯 단계"><div class="step"><table class="tight"><tr><th>순서</th><th>지금 실행 중</th><th>seats</th><th>game</th><th>출력</th></tr><tr class="hi"><td>1</td><td><code>new</code>: 힙에 객체 공간 + 필드 기본값</td><td>0</td><td>null</td><td></td></tr></table><p class="cap">1단계: <code>new</code>가 먼저 힙에 객체 칸을 만들고 필드를 기본값으로 채웁니다(숫자 0, 참조 null). 아직 생성자 본문은 한 줄도 안 돌았어요.</p></div><div class="step"><table class="tight"><tr><th>순서</th><th>지금 실행 중</th><th>seats</th><th>game</th><th>출력</th></tr><tr class=""><td>1</td><td><code>new</code>: 힙에 객체 공간 + 필드 기본값</td><td>0</td><td>null</td><td></td></tr><tr class="hi"><td>2</td><td><code>GameTable(int)</code> 진입 → 첫 줄 <code>this(4, "halli")</code></td><td>0</td><td>null</td><td></td></tr></table><p class="cap">2단계: 인자 하나짜리 생성자가 불리지만 첫 줄이 <code>this(…)</code>라서 바로 같은 클래스의 다른 생성자로 넘어갑니다.</p></div><div class="step"><table class="tight"><tr><th>순서</th><th>지금 실행 중</th><th>seats</th><th>game</th><th>출력</th></tr><tr class=""><td>1</td><td><code>new</code>: 힙에 객체 공간 + 필드 기본값</td><td>0</td><td>null</td><td></td></tr><tr class=""><td>2</td><td><code>GameTable(int)</code> 진입 → 첫 줄 <code>this(4, "halli")</code></td><td>0</td><td>null</td><td></td></tr><tr class="hi"><td>3</td><td><code>GameTable(int, String)</code> 진입 → 첫 줄 <code>super(4)</code></td><td>0</td><td>null</td><td></td></tr></table><p class="cap">3단계: 두 인자 생성자의 첫 줄은 <code>super(4)</code>. 자식이 자기 일을 하기 전에 부모 부분부터 만들러 올라갑니다.</p></div><div class="step"><table class="tight"><tr><th>순서</th><th>지금 실행 중</th><th>seats</th><th>game</th><th>출력</th></tr><tr class=""><td>1</td><td><code>new</code>: 힙에 객체 공간 + 필드 기본값</td><td>0</td><td>null</td><td></td></tr><tr class=""><td>2</td><td><code>GameTable(int)</code> 진입 → 첫 줄 <code>this(4, "halli")</code></td><td>0</td><td>null</td><td></td></tr><tr class=""><td>3</td><td><code>GameTable(int, String)</code> 진입 → 첫 줄 <code>super(4)</code></td><td>0</td><td>null</td><td></td></tr><tr class="hi"><td>4</td><td><code>Table(int)</code>(그 전에 <code>Object()</code>) → seats = 4, 출력</td><td>4</td><td>null</td><td>T4</td></tr></table><p class="cap">4단계: 부모 <code>Table</code>의 생성자가 먼저 끝까지 실행돼 <b>T4</b>가 찍힙니다. 부모 위에는 <code>Object</code>가 있어 그 생성자가 가장 먼저 돌아요(출력은 없음).</p></div><div class="step"><table class="tight"><tr><th>순서</th><th>지금 실행 중</th><th>seats</th><th>game</th><th>출력</th></tr><tr class=""><td>1</td><td><code>new</code>: 힙에 객체 공간 + 필드 기본값</td><td>0</td><td>null</td><td></td></tr><tr class=""><td>2</td><td><code>GameTable(int)</code> 진입 → 첫 줄 <code>this(4, "halli")</code></td><td>0</td><td>null</td><td></td></tr><tr class=""><td>3</td><td><code>GameTable(int, String)</code> 진입 → 첫 줄 <code>super(4)</code></td><td>0</td><td>null</td><td></td></tr><tr class=""><td>4</td><td><code>Table(int)</code>(그 전에 <code>Object()</code>) → seats = 4, 출력</td><td>4</td><td>null</td><td>T4</td></tr><tr class="hi"><td>5</td><td>자식 본문으로 복귀 → game = "halli", 출력</td><td>4</td><td>halli</td><td>T4 G</td></tr></table><p class="cap">5단계: 부모 생성자가 끝나야 자식 생성자 본문이 이어집니다. game을 채우고 <b>G</b>를 찍어요.</p></div><div class="step"><table class="tight"><tr><th>순서</th><th>지금 실행 중</th><th>seats</th><th>game</th><th>출력</th></tr><tr class=""><td>1</td><td><code>new</code>: 힙에 객체 공간 + 필드 기본값</td><td>0</td><td>null</td><td></td></tr><tr class=""><td>2</td><td><code>GameTable(int)</code> 진입 → 첫 줄 <code>this(4, "halli")</code></td><td>0</td><td>null</td><td></td></tr><tr class=""><td>3</td><td><code>GameTable(int, String)</code> 진입 → 첫 줄 <code>super(4)</code></td><td>0</td><td>null</td><td></td></tr><tr class=""><td>4</td><td><code>Table(int)</code>(그 전에 <code>Object()</code>) → seats = 4, 출력</td><td>4</td><td>null</td><td>T4</td></tr><tr class=""><td>5</td><td>자식 본문으로 복귀 → game = "halli", 출력</td><td>4</td><td>halli</td><td>T4 G</td></tr><tr class="hi"><td>6</td><td>생성자 모두 끝 → 참조(주소)를 <code>t</code>에 저장</td><td>4</td><td>halli</td><td>T4 G</td></tr></table><p class="cap">6단계: 모든 생성자가 끝난 뒤에야 주소가 변수 <code>t</code>에 들어갑니다. 직접 컴파일해 확인한 출력은 <code>T4 G</code>예요.</p></div></div>
+<p>순서를 한 문장으로 말하면 “<b>생성자는 위에서부터 끝난다</b>”입니다. 자식 생성자가 먼저 불리긴 하지만 첫 줄에서 곧장 부모에게 넘기고, 가장 위의 <code>Object</code>부터 차례로 본문을 끝내며 내려와요. 부모가 먼저 태어나야 자식이 태어나는 것과 같아서, 출력도 늘 부모 쪽이 먼저입니다.</p>
+<p><b>→ 이 장면의 결과물:</b> 객체 하나가 만들어지는 여섯 단계를 봤습니다. 방금 <code>extends</code>·<code>super</code>가 슬쩍 나왔죠. 다음 장면은 그 상속을 정면으로 봅니다.</p>
+
+<h2>장면 ④ 틀을 이어받기 — 상속</h2><div class="point"><b>핵심 한 줄</b>상속은 이미 있는 클래스(부모)의 필드와 메서드를 새 클래스(자식)가 물려받아, 공통 부분은 다시 쓰지 않고 다른 부분만 덧붙이는 방법입니다. Java는 <code>extends</code>로 쓰고, 부모는 <b>하나만</b> 둘 수 있습니다.</div>
+<h3>상속이란 무엇이고 왜 쓰나</h3>
+<div class="duo"><div><p><b>정의:</b> 상속(inheritance)은 한 클래스가 다른 클래스의 필드와 메서드를 물려받는 관계입니다. 물려주는 쪽을 부모(상위·슈퍼) 클래스, 받는 쪽을 자식(하위·서브) 클래스라고 해요. 자식은 “부모의 한 종류”(is-a)여야 자연스럽습니다. 보드게임 테이블은 테이블의 한 종류지만, 회원은 테이블의 한 종류가 아니죠.</p>
+<p>주사위숲에는 보드게임 테이블과 카드게임 테이블이 있고, 둘 다 좌석 수와 “테이블 열기” 동작이 필요합니다. 상속이 없으면 두 클래스에 같은 코드를 복사해 두고, 좌석 규칙이 바뀔 때마다 두 곳을 고쳐야 해요. 공통 부분을 <code>Table</code>에 두고 자식이 이어받으면 고칠 곳이 한 군데로 줄고, 클래스들이 부모–자식 체계로 정리됩니다. 대가는 부모를 고치면 모든 자식이 영향을 받는다는 점이에요.</p></div><figure class="mermaid"><img src="../assets/92915e9010f8d62b.png" alt="도식" loading="lazy" style="width:356px"></figure></div>
+
+<p>위 그림은 클래스 다이어그램의 일반화(상속) 표기로 그린 주사위숲의 상속 나무입니다. 빈 삼각형이 부모 쪽에 붙고, 모든 클래스의 맨 위에는 <code>Object</code>가 있어요. <code>extends</code>를 안 쓴 클래스도 자동으로 <code>Object</code>를 상속합니다. <code>seats</code> 앞의 <code>#</code>은 <code>protected</code>(장면 ⑥)라는 표시예요.</p>
+<h3>단일 상속과 <code>super</code></h3>
+<p>Java의 클래스는 부모를 <b>하나만</b> 가질 수 있습니다(단일 상속). C++은 여러 부모를 동시에 둘 수 있지만, 두 부모가 같은 이름의 메서드를 가지면 어느 쪽을 쓸지 모호해지는 문제가 생겨요. Java는 이 문제를 피하려고 클래스 다중 상속을 막고, 여러 “약속”을 겹쳐 받아야 할 때는 인터페이스를 쓰게 했습니다(인터페이스는 이후 언어 특성 정리에서 다룹니다).</p>
+<p><b>정의:</b> <code>super</code>는 자식 클래스 안에서 <b>부모 쪽</b>을 가리키는 키워드입니다. <code>super(…)</code>는 부모 생성자를 부르고(생성자의 첫 줄에만), <code>super.메서드()</code>는 자식이 다시 정의해 가려진 부모 버전의 메서드를 부릅니다. <code>this</code>가 “나 자신”이라면 <code>super</code>는 “내 안의 부모 부분”이에요.</p>
+<p>자식 생성자에 <code>super(…)</code>를 안 쓰면 컴파일러가 첫 줄에 인자 없는 <code>super()</code>를 몰래 넣습니다. 그래서 부모에 인자 없는 생성자가 없으면 자식 쪽에서 컴파일 오류가 나요. 앞 장면에서 본 “부모 생성자 → 자식 생성자” 순서는 이 자동 삽입 덕분에 언제나 지켜집니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>객체지향 설명 중 옳은 것을 고르는 문항에 “상속은 클래스들을 체계화하고 코드를 다시 쓰게 해 준다”가 옳은 쪽으로 나옵니다(2회). 코드 문항에서는 상속이 직접 묻히지 않아도 <b>부모 생성자 출력이 먼저</b>라는 사실이 출력 순서를 가릅니다.</div>
+<p><b>→ 이 장면의 결과물:</b> <code>Table</code> → <code>GameTable</code>·<code>CardTable</code> 상속 나무가 생겼습니다. 그런데 보드게임 테이블은 “열기”를 할 때 박스도 꺼내야 해요. 부모의 메서드를 자식이 다르게 하고 싶다면? 다음 장면입니다.</p>
+
+<h2>장면 ⑤ 같은 이름, 다른 약속 — 오버로딩과 오버라이딩</h2><div class="point"><b>핵심 한 줄</b>오버로딩은 <b>한 클래스 안에</b> 이름은 같고 매개변수가 다른 메서드를 여러 개 두는 것이고, 오버라이딩은 <b>자식 클래스가 부모의 메서드를 똑같은 모양으로 다시 정의</b>하는 것입니다.</div>
+<h3>오버로딩(중복 정의)</h3>
+<p><b>정의:</b> 오버로딩(overloading)은 같은 클래스 안에서 <b>메서드 이름은 같게, 매개변수의 개수나 타입은 다르게</b> 여러 메서드를 정의하는 것입니다. 호출할 때 넘긴 인자의 모양을 보고 컴파일러가 어느 것을 부를지 정해요. 반환 타입만 다른 두 메서드는 인자만 보고 구별할 수 없어서 오버로딩이 되지 않습니다(직접 컴파일하면 “이미 정의됨” 오류).</p>
+<pre><code>class Cashier {
+    int pay(int hours)              { return hours * 3000; }
+    int pay(int hours, int people)  { return hours * 3000 * people; }
+}
+// pay(2) → 6000,  pay(2, 3) → 18000  (직접 실행해 확인)</code></pre>
+<p>오버로딩은 같은 식당 메뉴판에 ‘떡볶이(1인)’와 ‘떡볶이(3인)’가 나란히 있는 것과 같아요. 메뉴 이름은 같지만 주문할 때 말한 인원수로 어느 걸 내올지 정해집니다. <code>System.out.println</code>이 정수·문자열·실수를 다 받는 것도 같은 이름의 메서드가 타입별로 여러 개 오버로딩되어 있기 때문이에요.</p>
+<h3>오버라이딩(재정의)</h3>
+<p><b>정의:</b> 오버라이딩(overriding)은 자식 클래스가 부모에게 물려받은 메서드를 <b>이름·매개변수가 똑같은 모양</b>으로 다시 정의해 동작을 바꾸는 것입니다. 메서드 위에 <code>@Override</code>를 붙여 두면, 실수로 부모에 없는 모양을 쓴 경우 컴파일러가 오류로 알려 줘요.</p>
+<pre><code>class Table {
+    protected int seats;
+    Table(int seats) { this.seats = seats; System.out.print("T" + seats + " "); }
+    void open() { System.out.print("[open]"); }
+}
+class GameTable extends Table {
+    // (생성자는 장면 ③과 같음)
+    @Override
+    void open() { super.open(); System.out.print("[box]"); }
+}</code></pre>
+<p>오버라이딩은 부모님 김치찌개 레시피를 물려받아 우리 집에서는 참치를 넣는 것과 비슷해요. 요리 이름도 만드는 순서도 같은데 맛이 달라지죠. <code>super.open()</code>은 “일단 부모님 방식대로 끓이고, 그 위에 참치를 얹는다”에 해당합니다. 자식은 부모보다 접근 범위를 좁혀서 다시 정의할 수 없어요. 부모의 <code>public</code> 메서드를 자식이 접근 제어자 없이 다시 쓰면 컴파일 오류가 납니다(직접 확인).</p>
+<h3>부모 타입 변수에 자식 객체를 담으면</h3>
+<p>자식은 부모의 한 종류이므로 <code>Table t = new GameTable(4);</code>처럼 부모 타입 변수에 자식 객체를 담을 수 있습니다. 이때 <code>t.open()</code>을 부르면 <b>변수의 타입이 아니라 실제 객체</b>의 메서드가 실행돼요. 같은 호출이 실제 객체에 따라 다르게 동작하는 이 성질을 다형성이라고 부르는데, 다형성·바인딩 이론은 이틀 뒤(D074) 언어 특성 정리에서 다시 정리합니다.</p>
+<div class="box"><b>먼저 예상해 보기</b><code>Table t = new GameTable(4); t.open();</code>은 <code>Table</code>의 <code>open</code>일까요, <code>GameTable</code>의 <code>open</code>일까요?</div>
+<div class="steps" data-title="부모 타입 변수로 부르면 누구의 open()이 도나"><div class="step"><svg viewBox="0 0 360 184" font-family="sans-serif" role="img" aria-label="① 컴파일 때: Table에 open()이 있나?"><rect width="360" height="184" rx="10" fill="#f7f7f4"/><defs><marker id="d072d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><text x="180" y="22" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Table t = new GameTable(4);  t.open();</text><rect x="16" y="56" width="106" height="46" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="30" y="76" font-size="15" font-weight="700" fill="#222" font-family="monospace">t</text><text x="30" y="94" font-size="14" fill="#444">타입: Table</text><rect x="186" y="40" width="164" height="78" rx="6" fill="#ffffff" stroke="#b5730d" stroke-width="2"/><text x="268" y="60" font-size="14" font-weight="700" fill="#222" text-anchor="middle">GameTable 객체</text><text x="198" y="82" font-size="14" fill="#444">Table 부분</text><text x="198" y="104" font-size="14" fill="#444">+ GameTable 부분</text><text x="16" y="150" font-size="14" font-weight="700" fill="#222">① 컴파일 때: Table에 open()이 있나?</text><text x="16" y="170" font-size="14" fill="#444">있다 → 통과(변수 타입 기준)</text></svg><p class="cap">컴파일러는 변수 <code>t</code>의 타입(<code>Table</code>)만 봅니다. <code>Table</code>에 <code>open()</code>이 있으니 호출을 허락해요. 자식에만 있는 메서드였다면 여기서 컴파일 오류가 납니다.</p></div><div class="step"><svg viewBox="0 0 360 184" font-family="sans-serif" role="img" aria-label="② 실행 때: 주소를 따라가 보니"><rect width="360" height="184" rx="10" fill="#f7f7f4"/><defs><marker id="d072d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><text x="180" y="22" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Table t = new GameTable(4);  t.open();</text><path d="M122 79 L182 79" stroke="#b5730d" stroke-width="2" fill="none" marker-end="url(#d072d)"/><rect x="16" y="56" width="106" height="46" rx="6" fill="#ffffff" stroke="#2a5db0" stroke-width="2"/><text x="30" y="76" font-size="15" font-weight="700" fill="#222" font-family="monospace">t</text><text x="30" y="94" font-size="14" fill="#444">타입: Table</text><rect x="186" y="40" width="164" height="78" rx="6" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="268" y="60" font-size="14" font-weight="700" fill="#222" text-anchor="middle">GameTable 객체</text><text x="198" y="82" font-size="14" fill="#444">Table 부분</text><text x="198" y="104" font-size="14" fill="#444">+ GameTable 부분</text><text x="16" y="150" font-size="14" font-weight="700" fill="#222">② 실행 때: 주소를 따라가 보니</text><text x="16" y="170" font-size="14" fill="#444">실제 객체는 GameTable</text></svg><p class="cap">실행할 때 JVM은 <code>t</code>에 든 주소를 따라가 실제 객체가 <code>GameTable</code>임을 확인합니다.</p></div><div class="step"><svg viewBox="0 0 360 248" font-family="sans-serif" role="img" aria-label="③ 실제 객체의 open() 실행"><rect width="360" height="248" rx="10" fill="#f7f7f4"/><defs><marker id="d072d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><text x="180" y="22" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Table t = new GameTable(4);  t.open();</text><path d="M122 79 L182 79" stroke="#b5730d" stroke-width="2" fill="none" marker-end="url(#d072d)"/><path d="M268 118 L268 132" stroke="#b5730d" stroke-width="2" fill="none" marker-end="url(#d072d)"/><rect x="16" y="56" width="106" height="46" rx="6" fill="#ffffff" stroke="#2a5db0" stroke-width="2"/><text x="30" y="76" font-size="15" font-weight="700" fill="#222" font-family="monospace">t</text><text x="30" y="94" font-size="14" fill="#444">타입: Table</text><rect x="186" y="40" width="164" height="78" rx="6" fill="#ffffff" stroke="#b5730d" stroke-width="2"/><text x="268" y="60" font-size="14" font-weight="700" fill="#222" text-anchor="middle">GameTable 객체</text><text x="198" y="82" font-size="14" fill="#444">Table 부분</text><text x="198" y="104" font-size="14" fill="#444">+ GameTable 부분</text><rect x="186" y="136" width="164" height="54" rx="6" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="268" y="158" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">GameTable.open()</text><text x="268" y="180" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle" font-family="monospace">[open][box]</text><text x="16" y="214" font-size="14" font-weight="700" fill="#222">③ 실제 객체의 open() 실행</text><text x="16" y="234" font-size="14" fill="#444">super.open() → [open], 이어서 [box]</text></svg><p class="cap">그래서 오버라이딩된 <code>GameTable</code>의 <code>open()</code>이 실행되고, 그 안의 <code>super.open()</code>이 부모 버전을 먼저 부릅니다. 직접 확인한 출력은 <code>[open][box]</code>예요.</p></div></div>
+<p>두 개념을 표로 가르면 다음과 같습니다. 각 칸의 이유는 위 문단에서 설명했어요.</p>
+<table><tr><th>가르는 질문</th><th>오버로딩(중복 정의)</th><th>오버라이딩(재정의)</th></tr><tr><td>어디서?</td><td>한 클래스 안(상속 없어도 됨)</td><td>부모와 자식 사이(상속 필요)</td></tr><tr><td>이름</td><td>같다</td><td>같다</td></tr><tr><td>매개변수</td><td><b>개수나 타입이 달라야</b> 한다</td><td><b>똑같아야</b> 한다</td></tr><tr><td>반환 타입만 다르면?</td><td>오버로딩이 아님(컴파일 오류)</td><td>부모와 같거나 그 하위 타입</td></tr><tr><td>호출 대상 결정</td><td>컴파일 때 인자 모양으로</td><td>실행 때 실제 객체로</td></tr><tr><td>주사위숲 예</td><td><code>pay(2)</code>·<code>pay(2, 3)</code></td><td><code>Table.open()</code> → <code>GameTable.open()</code></td></tr></table>
+<div class="trap">이름에 속지 마세요. 오버<b>로</b>딩은 메뉴를 더 <b>로</b>드(추가)하는 것, 오버<b>라이</b>딩은 부모 것 위에 덮어 타는(ride) 것. 출제자는 “오버라이딩은 매개변수의 개수를 달리해 정의하는 것”처럼 두 정의를 맞바꿔 놓는 걸 좋아합니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 같은 이름의 메서드가 두 가지 방식으로 공존할 수 있게 됐습니다. 그런데 메서드와 필드가 늘수록 “이걸 누가 건드려도 되나”가 문제가 돼요. 다음 장면은 출입 규칙입니다.</p>
+
+<h2>장면 ⑥ 어디까지 열어 둘까 — 접근 제어자</h2><div class="point"><b>핵심 한 줄</b>접근 제어자는 클래스·필드·메서드를 <b>어디서 쓸 수 있게 열어 둘지</b> 정하는 키워드입니다. Java는 <code>public</code> · <code>protected</code> · default(아무것도 안 씀) · <code>private</code> 네 단계뿐이고, 뒤로 갈수록 좁습니다.</div>
+<h3>접근 제어자란 무엇이고 왜 필요한가</h3>
+<p><b>정의:</b> 접근 제어자(access modifier)는 선언 앞에 붙여 그 멤버에 접근할 수 있는 코드의 범위를 제한하는 키워드입니다. 외부에 보일 필요 없는 내부 데이터와 구현을 숨기는 정보 은닉의 도구이고, 데이터와 그 데이터를 다루는 메서드를 한 클래스에 묶어 보호하는 캡슐화를 실제로 가능하게 해 줘요.</p>
+<p>회원의 <code>stamps</code>를 아무 코드나 직접 고칠 수 있다면, 어디선가 <code>m.stamps = 999;</code> 한 줄로 무료 이용권이 쏟아질 수 있습니다. 필드를 <code>private</code>으로 막고 <code>stamp()</code> 메서드로만 늘리게 하면, 스탬프가 늘어나는 길이 한 곳으로 모여 규칙(하루 한 번만 등)을 넣기도 쉬워져요. 접근 제어자는 보드게임 카페의 출입 규칙과 같습니다. 손님은 홀까지, 직원은 카운터 안까지, 사장님만 금고까지 들어가요.</p>
+<h3>네 단계와 허용 범위</h3>
+<p>네 제어자는 “같은 클래스 → 같은 패키지 → 다른 패키지의 자식 클래스 → 그 밖의 모든 곳” 순으로 넓어지는 네 개의 울타리 중 어디까지 열지를 정합니다. 같은 클래스 안은 어느 제어자든 항상 열려 있어요. 아래 애니메이션에서 한 줄씩 열어 보세요.</p>
+<div class="box"><b>먼저 예상해 보기</b>같은 패키지에 있는 다른 클래스가 <code>Member</code>의 <code>private</code> 필드 <code>stamps</code>를 읽을 수 있을까요?</div>
+<div class="steps" data-title="접근 제어자 4종 — 한 줄씩 열어 보기"><div class="step"><table class="tight"><tr><th>제어자</th><th>같은 클래스</th><th>같은 패키지</th><th>다른 패키지의 자식</th><th>그 밖(외부)</th></tr><tr class="hi"><td><code>public</code></td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr class=""><td><code>protected</code></td><td>○</td><td>○</td><td>○</td><td>×</td></tr><tr class=""><td>(안 씀) default</td><td>○</td><td>○</td><td>×</td><td>×</td></tr><tr class=""><td><code>private</code></td><td>○</td><td>×</td><td>×</td><td>×</td></tr></table><p class="cap"><code>public</code>: 어디서든 씁니다. 다른 회사 코드에서도 부를 수 있는 공개 창구예요. 주사위숲의 <code>getStamps()</code>가 여기에 해당합니다.</p></div><div class="step"><table class="tight"><tr><th>제어자</th><th>같은 클래스</th><th>같은 패키지</th><th>다른 패키지의 자식</th><th>그 밖(외부)</th></tr><tr class=""><td><code>public</code></td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr class="hi"><td><code>protected</code></td><td>○</td><td>○</td><td>○</td><td>×</td></tr><tr class=""><td>(안 씀) default</td><td>○</td><td>○</td><td>×</td><td>×</td></tr><tr class=""><td><code>private</code></td><td>○</td><td>×</td><td>×</td><td>×</td></tr></table><p class="cap"><code>protected</code>: 같은 패키지 전부 + <b>패키지가 달라도 자식 클래스</b>까지. 상속을 위해 열어 둔 문이라 부모 <code>Table</code>의 <code>seats</code>에 붙였어요.</p></div><div class="step"><table class="tight"><tr><th>제어자</th><th>같은 클래스</th><th>같은 패키지</th><th>다른 패키지의 자식</th><th>그 밖(외부)</th></tr><tr class=""><td><code>public</code></td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr class=""><td><code>protected</code></td><td>○</td><td>○</td><td>○</td><td>×</td></tr><tr class="hi"><td>(안 씀) default</td><td>○</td><td>○</td><td>×</td><td>×</td></tr><tr class=""><td><code>private</code></td><td>○</td><td>×</td><td>×</td><td>×</td></tr></table><p class="cap">접근 제어자를 <b>아무것도 안 쓰면</b> 같은 패키지 안에서만 보입니다. 시험에서는 default라고 부르지만, 실제 코드에 <code>default</code>라는 단어를 쓰는 게 아니라 비워 두는 거예요.</p></div><div class="step"><table class="tight"><tr><th>제어자</th><th>같은 클래스</th><th>같은 패키지</th><th>다른 패키지의 자식</th><th>그 밖(외부)</th></tr><tr class=""><td><code>public</code></td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr class=""><td><code>protected</code></td><td>○</td><td>○</td><td>○</td><td>×</td></tr><tr class=""><td>(안 씀) default</td><td>○</td><td>○</td><td>×</td><td>×</td></tr><tr class="hi"><td><code>private</code></td><td>○</td><td>×</td><td>×</td><td>×</td></tr></table><p class="cap"><code>private</code>: 자기 클래스 안에서만. 같은 패키지 동료도, 자식도 못 봅니다. 회원의 <code>stamps</code>처럼 함부로 바꾸면 안 되는 필드를 여기에 둬요.</p></div><div class="step"><table class="tight"><tr><th>제어자</th><th>같은 클래스</th><th>같은 패키지</th><th>다른 패키지의 자식</th><th>그 밖(외부)</th></tr><tr class="new"><td><code>public</code></td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr class="new"><td><code>protected</code></td><td>○</td><td>○</td><td>○</td><td>×</td></tr><tr class="new"><td>(안 씀) default</td><td>○</td><td>○</td><td>×</td><td>×</td></tr><tr class="new"><td><code>private</code></td><td>○</td><td>×</td><td>×</td><td>×</td></tr><tr class="gone"><td><s>internal</s> · <s>package</s></td><td>없음</td><td></td><td></td><td></td></tr></table><p class="cap">네 줄이 전부입니다. <code>internal</code>(C#의 키워드)이나 <code>package</code>(소스 맨 위 패키지 선언문)는 Java 접근 제어자가 아니에요. 아래로 갈수록 좁아지는 계단이라 순서대로 외우면 표가 저절로 그려집니다.</p></div></div>
+<p><code>private</code>은 “비공개”입니다. 같은 패키지 동료도, 상속받은 자식도 못 봐요. 사장님 금고에 ‘공개 금고’라는 말이 없듯, <code>private</code>이 외부에 공개한다는 설명은 뜻을 정반대로 뒤집은 문장입니다. <code>protected</code>는 이름 때문에 private보다 좁아 보이지만 실제로는 default보다 넓어요. 같은 패키지 전부에 더해 다른 패키지의 자식까지 열어 주니까요.</p>
+<p>접근 제어자를 아무것도 안 쓴 상태를 시험과 교재는 <b>default</b>라고 부르고, Oracle 문서는 package-private이라고 부릅니다. 같은 것을 부르는 두 이름일 뿐이고, 코드에 <code>default</code>라는 단어를 써서 만드는 게 아니에요. C++은 <code>public</code>·<code>protected</code>·<code>private</code> 세 개, Java는 여기에 default가 더해져 네 개입니다.</p>
+<h3>getter·setter와 캡슐화</h3>
+<p>필드를 <code>private</code>으로 막으면 밖에서는 값을 읽을 수도 없습니다. 그래서 읽기용 메서드(getter, <code>getStamps()</code>)와 쓰기용 메서드(setter, 예: <code>setName(String n)</code>)를 <code>public</code>으로 열어 통로를 만들어요. setter 안에서 “빈 이름은 거절” 같은 검사를 할 수 있다는 게 필드를 직접 여는 것과의 차이입니다. Oracle 안내도 “특별한 이유가 없으면 가장 좁은 수준(필드는 <code>private</code>)부터 시작하라”고 권합니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>① <b>Java 접근 제어자가 아닌 것</b>(3회): 선지에 <code>internal</code>(C#의 키워드)이나 <code>package</code>(패키지 선언문)를 섞습니다. Java에도 있을 법한 이름이라 속기 쉬워요. ② <b>객체지향 개념 설명 중 틀린 것</b>(2회): “<code>private</code>은 외부에 공개한다”처럼 뜻을 뒤집은 문장이 정답입니다. ③ 허용 범위를 직접 묻는다면 <code>protected</code>의 “다른 패키지의 자식” 칸이 갈림길이에요.</div>
+<p><b>→ 이 장면의 결과물:</b> 회원·테이블 클래스에 출입 규칙이 붙었습니다. 그런데 “오늘 방문자 수”처럼 회원 한 명이 아니라 카페 전체가 가진 값은 어디에 둬야 할까요? 다음 장면입니다.</p>
+
+<h2>장면 ⑦ 객체가 아니라 클래스에 속하는 것 — static</h2><div class="point"><b>핵심 한 줄</b>Java의 <code>static</code> 멤버는 객체가 아니라 <b>클래스에 딱 하나</b> 속하는 필드·메서드입니다. 객체를 만들지 않고 <code>클래스명.멤버</code>로 쓰고, 모든 객체가 같은 하나를 공유합니다.</div>
+<h3>static 필드와 static 메서드</h3>
+<p><b>정의:</b> <code>static</code>을 붙인 필드(클래스 변수)는 클래스가 메모리에 올라올 때 한 번 만들어져 그 클래스의 모든 객체가 공유하는 변수이고, <code>static</code> 메서드(클래스 메서드)는 특정 객체 없이 클래스 이름으로 부르는 메서드입니다. 반대로 <code>static</code>이 없는 필드·메서드는 인스턴스 멤버라고 해서 객체마다 따로 생겨요.</p>
+<p>어제 C에서도 <code>static</code>을 봤는데, 이름만 같고 뜻은 다릅니다. C의 static 지역변수는 “함수 호출이 끝나도 사라지지 않고 값이 남는 칸”이었고, Java의 static은 “객체가 아니라 클래스에 붙어 모두가 함께 쓰는 칸”이에요. 둘 다 오래 사는 칸이라는 공통점은 있지만, 시험에서 묻는 초점이 다릅니다.</p>
+<pre><code>class Visit {
+    static int total = 0;     // 클래스에 하나: 오늘 방문 수
+    int mine = 0;             // 객체마다 하나
+    Visit() { total++; mine++; }
+}
+// new Visit()를 세 번 → Visit.total = 3, 각 객체의 mine = 1  (직접 실행: 3 1 1)</code></pre>
+<div class="duo"><div><p>객체 셋이 각자 자기 방(<code>mine</code>)을 가지는데, <code>static</code> 필드는 복도 벽에 하나 붙은 “오늘 방문자 수” 게시판이에요. 어느 방 손님이 올리든 같은 게시판 숫자가 하나씩 올라갑니다.</p></div><figure><svg viewBox="0 0 360 276" font-family="sans-serif" role="img" aria-label="static 필드 total 한 칸을 객체 세 개가 함께 쓰고 mine은 각자 가진 모양">
+<rect width="360" height="276" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d072e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6a3d9a"/></marker></defs><path d="M66 150 L123 102" stroke="#6a3d9a" stroke-width="2" fill="none" marker-end="url(#d072e)"/><path d="M180 150 L180 102" stroke="#6a3d9a" stroke-width="2" fill="none" marker-end="url(#d072e)"/><path d="M294 150 L237 102" stroke="#6a3d9a" stroke-width="2" fill="none" marker-end="url(#d072e)"/><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">static 필드는 클래스에 한 칸</text><rect x="80" y="40" width="200" height="60" rx="8" fill="#f1eaf8" stroke="#6a3d9a" stroke-width="2"/><text x="180" y="62" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Visit 클래스</text><text x="180" y="86" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle" font-family="monospace">static total = 3</text><rect x="16" y="154" width="100" height="56" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="66" y="176" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">v1 객체</text><text x="66" y="198" font-size="14" fill="#444" text-anchor="middle" font-family="monospace">mine = 1</text><rect x="130" y="154" width="100" height="56" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="180" y="176" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">v2 객체</text><text x="180" y="198" font-size="14" fill="#444" text-anchor="middle" font-family="monospace">mine = 1</text><rect x="244" y="154" width="100" height="56" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="294" y="176" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">v3 객체</text><text x="294" y="198" font-size="14" fill="#444" text-anchor="middle" font-family="monospace">mine = 1</text><text x="180" y="240" font-size="14" font-weight="700" fill="#222" text-anchor="middle">객체 셋이 같은 total을 올림 → 3</text><text x="180" y="262" font-size="14" fill="#444" text-anchor="middle">mine은 객체마다 따로 → 각자 1</text>
+</svg><figcaption>그림 10. <code>Visit.total</code>은 클래스에 붙은 한 칸이라 객체를 몇 개 만들든 하나입니다. 객체마다 생기는 건 인스턴스 필드 <code>mine</code>뿐이에요(직접 실행: <code>3 1 1</code>).</figcaption></figure></div>
+
+<h3>static 메서드의 제약과 main</h3>
+<p><code>static</code> 메서드는 특정 객체 없이 불리므로, 그 안에는 “지금 이 객체”가 없습니다. 그래서 static 메서드 안에서는 <code>this</code>를 쓸 수 없고, 인스턴스 필드나 인스턴스 메서드를 객체 없이 직접 부를 수도 없어요. 쓰려면 객체를 만들어 <code>객체.필드</code>로 접근해야 합니다.</p>
+<p>장면 ①에서 미뤄 둔 질문, <code>main</code>이 왜 <code>static</code>인지도 여기서 풀립니다. 프로그램이 막 시작한 순간에는 아직 아무 객체도 없어요. JVM이 객체를 만들지 않고 <code>클래스명.main(…)</code>으로 바로 부를 수 있어야 하니 <code>static</code>이어야 합니다. 시험 코드에서 <code>main</code> 옆에 있는 도우미 메서드가 <code>static</code>으로 선언되는 것도, <code>main</code>(static)에서 객체 없이 바로 부르기 위해서예요.</p>
+<p><b>→ 이 장면의 결과물:</b> 클래스·객체·static까지 문법 재료가 다 모였습니다. 이제 시험 코드가 가장 자주 묻는 것, 메서드에 넘긴 값이 호출이 끝난 뒤 어떻게 되어 있는지를 값 칸으로 따라갑니다.</p>
+
+<h2>장면 ⑧ 값 칸으로 따라가기 — 참조 전달과 출력 추적 <span class="tag">기출 14회</span></h2><div class="point"><b>핵심 한 줄</b>Java는 메서드에 인자를 넘길 때 <b>언제나 변수 칸의 값을 복사</b>합니다. 원시 타입은 값 자체가, 배열·객체는 주소가 복사되므로, 메서드가 배열 칸이나 객체 필드를 고치면 호출한 쪽에서도 바뀐 게 보입니다.</div>
+<h3>값이 복사될까, 주소가 복사될까</h3>
+<p><b>정의:</b> 메서드를 부르면 매개변수 칸이 새로 생기고, 호출한 쪽 인자의 값이 그 칸에 복사됩니다. 원시 타입 인자는 숫자 자체가 복사되니 메서드 안에서 바꿔도 원본과 무관해요. 배열·객체 인자는 참조(주소)가 복사되니 원본과 사본이 <b>같은 객체</b>를 가리키고, 그 객체 안을 고치면 원본 쪽에서도 보입니다.</p>
+<p>어제 C에서 배열을 함수에 넘기면 첫 원소의 주소가 넘어가 원본이 바뀌었던 것과 결과가 같아요. 차이는 C는 <code>&amp;</code>·<code>*</code>로 주소를 직접 다뤘고, Java는 배열·객체라면 자동으로 주소가 넘어간다는 점입니다. 하나 주의할 점은, 메서드 안에서 매개변수에 <b>새 객체를 대입</b>하면 그때부터 사본만 다른 곳을 가리키므로 원본 변수는 그대로라는 것이에요(직접 실행: <code>rename(m)</code> 안에서 <code>m = new Member("new")</code>를 해도 호출 후 이름은 그대로 <code>sky</code>).</p>
+<pre><code>static void refill(int chips, int[] dice, Member m) {
+    chips = 0;        // 사본 정수만 바뀜
+    dice[0] = 6;      // 같은 배열의 0번 칸이 바뀜
+    m.stamp();        // 같은 회원 객체의 스탬프가 1 늘어남
+}
+// main:  int chips = 10;  int[] dice = {1, 2, 3};  Member m = new Member("sky");
+//        refill(chips, dice, m);
+//        System.out.println(chips + " " + dice[0] + " " + m.getStamps());</code></pre>
+<div class="box"><b>먼저 예상해 보기</b>메서드에 넘긴 <code>int</code>는 호출이 끝난 뒤 바뀌어 있을까요? 배열 칸은요?</div>
+<div class="steps" data-title="refill(chips, dice, m) — 무엇이 복사되고 무엇이 바뀌나"><div class="step"><svg viewBox="0 0 360 240" font-family="sans-serif" role="img" aria-label="참조 전달 1"><rect width="360" height="240" rx="10" fill="#f7f7f4"/><defs><marker id="d072f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a5db0"/></marker></defs><defs><marker id="d072g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><path d="M118 108 L204 72" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072f)"/><path d="M118 144 L204 134" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072f)"/><text x="180" y="22" font-size="15" font-weight="700" fill="#222" text-anchor="middle">호출 직전</text><text x="64" y="44" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">main 칸</text><text x="276" y="44" font-size="14" font-weight="700" fill="#444" text-anchor="middle">힙</text><rect x="10" y="52" width="110" height="110" rx="6" fill="#ffffff" stroke="#2a5db0" stroke-width="2"/><text x="20" y="76" font-size="14" font-weight="700" fill="#222" font-family="monospace">chips 10</text><text x="20" y="112" font-size="14" font-weight="700" fill="#222" font-family="monospace">dice →</text><text x="20" y="148" font-size="14" font-weight="700" fill="#222" font-family="monospace">m    →</text><rect x="206" y="52" width="140" height="40" rx="4" fill="#ffffff" stroke="#b5730d" stroke-width="2"/><text x="276" y="77" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">[1 2 3]</text><rect x="206" y="112" width="140" height="44" rx="4" fill="#ffffff" stroke="#b5730d" stroke-width="2"/><text x="276" y="138" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">Member stamps 0</text><text x="20" y="200" font-size="14" font-weight="700" fill="#222">세 값이 함수로 복사되어 들어갑니다</text><text x="20" y="222" font-size="14" fill="#444">정수 10, 그리고 주소 두 개</text></svg><p class="cap">호출 직전: main에 정수 <code>chips</code> = 10, 배열 <code>dice</code>와 회원 <code>m</code>을 가리키는 주소가 있습니다. <code>refill(chips, dice, m)</code>은 이 세 칸의 <b>값</b>을 복사해 넘겨요.</p></div><div class="step"><svg viewBox="0 0 360 320" font-family="sans-serif" role="img" aria-label="참조 전달 2"><rect width="360" height="320" rx="10" fill="#f7f7f4"/><defs><marker id="d072f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a5db0"/></marker></defs><defs><marker id="d072g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><path d="M118 108 L204 72" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072f)"/><path d="M118 144 L204 134" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072f)"/><path d="M118 222 L204 84" stroke="#b5730d" stroke-width="2" fill="none" marker-end="url(#d072g)"/><path d="M118 258 L204 140" stroke="#b5730d" stroke-width="2" fill="none" marker-end="url(#d072g)"/><text x="180" y="22" font-size="15" font-weight="700" fill="#222" text-anchor="middle">refill 실행 중</text><text x="64" y="44" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">main 칸</text><text x="276" y="44" font-size="14" font-weight="700" fill="#444" text-anchor="middle">힙</text><rect x="10" y="52" width="110" height="110" rx="6" fill="#ffffff" stroke="#2a5db0" stroke-width="2"/><text x="20" y="76" font-size="14" font-weight="700" fill="#222" font-family="monospace">chips 10</text><text x="20" y="112" font-size="14" font-weight="700" fill="#222" font-family="monospace">dice →</text><text x="20" y="148" font-size="14" font-weight="700" fill="#222" font-family="monospace">m    →</text><rect x="206" y="52" width="140" height="40" rx="4" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="276" y="77" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">[6 2 3]</text><rect x="206" y="112" width="140" height="44" rx="4" fill="#fff4e0" stroke="#b5730d" stroke-width="2"/><text x="276" y="138" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">Member stamps 1</text><rect x="10" y="182" width="110" height="100" rx="6" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2" stroke-dasharray="5 4"/><text x="64" y="176" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">refill 칸</text><text x="20" y="204" font-size="14" font-weight="700" fill="#b03a2e" font-family="monospace">chips 0</text><text x="20" y="226" font-size="14" font-weight="700" fill="#222" font-family="monospace">dice →</text><text x="20" y="262" font-size="14" font-weight="700" fill="#222" font-family="monospace">m    →</text><text x="10" y="306" font-size="14" font-weight="700" fill="#444">사본 chips만 0으로, main의 10은 그대로</text></svg><p class="cap">refill 안: 매개변수 칸이 새로 생겼습니다. <code>chips = 0</code>은 사본만 바꿉니다. 반면 <code>dice[0] = 6</code>과 <code>m.stamp()</code>는 복사된 주소(주황 화살표)를 따라가 main과 <b>같은 객체</b>를 고쳐요.</p></div><div class="step"><svg viewBox="0 0 360 240" font-family="sans-serif" role="img" aria-label="참조 전달 3"><rect width="360" height="240" rx="10" fill="#f7f7f4"/><defs><marker id="d072f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a5db0"/></marker></defs><defs><marker id="d072g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5730d"/></marker></defs><path d="M118 108 L204 72" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072f)"/><path d="M118 144 L204 134" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d072f)"/><text x="180" y="22" font-size="15" font-weight="700" fill="#222" text-anchor="middle">호출이 끝난 뒤</text><text x="64" y="44" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">main 칸</text><text x="276" y="44" font-size="14" font-weight="700" fill="#444" text-anchor="middle">힙</text><rect x="10" y="52" width="110" height="110" rx="6" fill="#ffffff" stroke="#2a5db0" stroke-width="2"/><text x="20" y="76" font-size="14" font-weight="700" fill="#222" font-family="monospace">chips 10</text><text x="20" y="112" font-size="14" font-weight="700" fill="#222" font-family="monospace">dice →</text><text x="20" y="148" font-size="14" font-weight="700" fill="#222" font-family="monospace">m    →</text><rect x="206" y="52" width="140" height="40" rx="4" fill="#ffffff" stroke="#b5730d" stroke-width="2"/><text x="276" y="77" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">[6 2 3]</text><rect x="206" y="112" width="140" height="44" rx="4" fill="#ffffff" stroke="#b5730d" stroke-width="2"/><text x="276" y="138" font-size="14" font-weight="700" fill="#222" text-anchor="middle" font-family="monospace">Member stamps 1</text><text x="20" y="200" font-size="14" font-weight="700" fill="#222">refill 칸은 사라짐</text><text x="20" y="222" font-size="14" fill="#444">출력: 10 6 1</text></svg><p class="cap">복귀 후: refill 칸은 사라졌지만 배열과 회원 객체에 남긴 변화는 그대로입니다. 직접 확인한 출력은 <code>10 6 1</code>이에요.</p></div></div>
+<h3>값 표 한 장으로 끝까지 — 후위 증감과 삼항까지</h3>
+<p>시험 코드는 여기에 후위 증감(<code>x++</code>)과 삼항 연산자를 섞습니다. 후위 증감은 “지금 값을 먼저 쓰고, 그 뒤에 1 올린다”, 전위 증감(<code>++x</code>)은 “먼저 올리고 쓴다”예요. 삼항 연산자 <code>조건 ? A : B</code>는 조건이 참이면 A, 거짓이면 B를 값으로 내놓습니다. 아래는 주사위숲 순번 코드를 줄마다 값 칸으로 적은 표입니다.</p>
+<pre><code>int turn = 3;
+int next = turn++;                                // 쓰고 나서 올린다
+String who = (turn % 2 == 0) ? "even" : "odd";   // 지금 turn으로 판정
+System.out.println(next + " " + turn + " " + who);</code></pre>
+<p class="hint">↔ 표가 넓어요. 옆으로 밀어서 보세요</p><table><tr><th>줄</th><th>turn</th><th>next</th><th>who</th></tr>
+<tr><td><code>int turn = 3;</code></td><td>3</td><td>-</td><td>-</td></tr>
+<tr><td><code>next = turn++;</code></td><td>4</td><td>3</td><td>-</td></tr>
+<tr><td>삼항(4 % 2 == 0 → 참)</td><td>4</td><td>3</td><td>even</td></tr>
+<tr><td>출력</td><td colspan="3"><code>3 4 even</code> (직접 실행해 확인)</td></tr></table>
+<p>요령은 어제와 같습니다. 줄마다 바뀐 칸만 새로 적고, 메서드 호출을 만나면 매개변수 칸을 따로 그린 뒤 “이 칸은 숫자인가, 화살표인가”를 먼저 표시하세요. 화살표 칸을 통해 고친 것만 호출 뒤에 살아남습니다. 그리고 어제 본 종료 조건 없는 재귀는 Java에서도 같은 보안 약점이에요. 메서드가 끝없이 자기를 부르면 호출 칸이 쌓이다 <code>StackOverflowError</code>로 멈춥니다.</p>
+<p>Java가 C와 다른 한 곳이 하나 더 있습니다. <b>조건식은 반드시 참·거짓(<code>boolean</code>)이어야 한다</b>는 점이에요. C는 0이 아닌 값이면 참으로 보지만 Java는 그렇게 봐 주지 않아서, <code>int y = 6; while (y--) { … }</code>는 실행 결과를 묻기 전에 “int를 boolean으로 바꿀 수 없다”는 컴파일 오류로 멈춥니다(javac로 확인). 기출에서 이 코드의 정답 선지가 값이 아니라 ‘컴파일 오류’였던 이유예요(2020-4·2024-1). 반복문 코드를 보면 값을 따라가기 전에 먼저 “조건식이 boolean인가?”를 확인하세요. 같은 제어문 문법(<code>while</code>·<code>do-while</code>·<code>for</code>·<code>continue</code>)은 C와 같습니다. <code>do-while</code>은 본문을 먼저 한 번 실행하고 그다음에 조건을 검사하므로, <code>do { a++; sum += a; } while (a &gt; 10);</code>은 조건이 처음부터 거짓이어도 본문이 한 번 돌아 <code>a = 1, sum = 1</code>이 됩니다.</p>
+<p><code>while (x-- &gt; 0)</code>와 <code>continue</code>가 섞인 코드는 값 표 습관 그대로 풀면 됩니다. <code>x = 7, y = 0</code>에서 시작해, 조건을 검사할 때 <b>현재 x와 0을 비교한 뒤에 x를 1 줄이는</b> 후위 감소라서 본문 안의 x는 이미 한 칸 줄어든 값이에요. 본문에서 <code>x % 3 == 0</code>이면 <code>continue</code>로 <code>y++</code>를 건너뜁니다.</p>
+<p class="hint">↔ 표가 넓어요. 옆으로 밀어서 보세요</p><table><tr><th>검사한 x</th><th>본문 안 x</th><th><code>x % 3 == 0</code>?</th><th>y</th></tr>
+<tr><td>7 &gt; 0 참</td><td>6</td><td>예 → continue</td><td>0</td></tr>
+<tr><td>6 &gt; 0 참</td><td>5</td><td>아니오</td><td>1</td></tr>
+<tr><td>5 &gt; 0 참</td><td>4</td><td>아니오</td><td>2</td></tr>
+<tr><td>4 &gt; 0 참</td><td>3</td><td>예 → continue</td><td>2</td></tr>
+<tr><td>3 &gt; 0 참</td><td>2</td><td>아니오</td><td>3</td></tr>
+<tr><td>2 &gt; 0 참</td><td>1</td><td>아니오</td><td>4</td></tr>
+<tr><td>1 &gt; 0 참</td><td>0</td><td>예 → continue</td><td>4</td></tr>
+<tr><td>0 &gt; 0 거짓(그래도 x는 -1로 감소)</td><td>-</td><td>-</td><td>4</td></tr></table>
+<p>마지막 줄처럼 조건이 거짓이어서 반복이 끝나도 후위 감소는 이미 실행되어 <code>x</code>가 <code>-1</code>이 된다는 점이 기출이 노리는 함정입니다. 이 코드를 직접 실행하면 <code>-1 4</code>가 나옵니다. 마지막으로 메서드가 값을 돌려주는 모양도 한 번 보세요. 배열은 참조 타입이라 <code>static int[] make() { int[] t = new int[3]; …; return t; }</code>처럼 배열의 <b>주소</b>를 돌려줄 수 있고, 받는 쪽 <code>int[] r = make();</code>는 그 배열을 그대로 가리키게 됩니다(0 2 4). 문자열은 <code>toCharArray()</code>로 <code>char</code> 배열로 바꿔 <code>for (char c : s)</code>(향상된 for문, 배열 원소를 처음부터 하나씩 꺼냄)로 돌며 글자를 세는 코드가 자주 쓰입니다.</p>
+<p>예외 처리는 실행 중에 생긴 오류 상황을 <code>try</code>·<code>catch</code>로 잡아, 프로그램이 갑자기 끝나지 않고 정해진 대응을 하게 만드는 문법입니다. 다만 <code>StackOverflowError</code>는 이름대로 <code>Error</code> 계열이라 잡아서 복구하기보다 코드(종료 조건)를 고쳐야 하는 문제예요. 예외 처리의 구조와 종류는 이틀 뒤(D074)에 정식으로 다룹니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>Java 코드 출력 추적은 20회 중 14회 나왔고 최근 회차일수록 늘었습니다. 단골 재료는 ① 후위·전위 증감이 한 줄에 섞인 대입(3회) ② 삼항 연산자로 값 고르기(3회) ③ <code>while (x-- &gt; 0)</code>와 <code>continue</code>로 반복 횟수 세기(2회) ④ 배열을 <code>static</code> 메서드에 넘겨 고친 뒤 출력하기(2회)입니다. 함정은 늘 같은 곳, “기본형 인자는 안 바뀌고 배열 칸은 바뀐다”와 “후위 증감은 쓰고 나서 올린다”예요.</div>
+<p><b>→ 이 장면의 결과물:</b> 클래스 문법을 값 칸 하나로 따라가는 법까지 왔습니다. 마지막으로 오늘 헷갈리는 짝을 질문 하나씩으로 가릅니다.</p>
+
+<h2>9. 가르는 질문 — 헷갈리는 짝을 한 질문으로</h2><div class="point"><b>핵심 한 줄</b>짝을 통째로 외우기보다 “이 질문 하나면 갈린다”는 질문을 외워 두세요.</div>
+<p>아래 표의 짝은 모두 위 장면에서 설명한 것들입니다. 출제자는 짝의 정의를 맞바꿔 놓은 선지를 좋아하니, 왼쪽 짝을 보면 가운데 질문을 떠올리는 연습을 해 보세요.</p>
+<table><tr><th>짝</th><th>가르는 질문</th><th>답</th></tr>
+<tr><td>클래스 ↔ 객체(인스턴스)</td><td>메모리에 실제로 있나?</td><td>클래스는 틀(설계도), 객체는 <code>new</code>로 만든 실체</td></tr>
+<tr><td>생성자 ↔ 일반 메서드</td><td>이름이 클래스와 같고 반환 타입이 없나?</td><td>그렇다면 생성자, <code>new</code> 때 자동 호출</td></tr>
+<tr><td><code>this</code> ↔ <code>super</code></td><td>나 자신인가, 내 안의 부모 부분인가?</td><td><code>this</code> = 현재 객체, <code>super</code> = 부모 쪽</td></tr>
+<tr><td>오버로딩 ↔ 오버라이딩</td><td>상속이 필요한가? 매개변수가 같은가?</td><td>오버로딩: 한 클래스·매개변수 다름 / 오버라이딩: 상속·매개변수 같음</td></tr>
+<tr><td><code>protected</code> ↔ default</td><td>다른 패키지의 자식이 볼 수 있나?</td><td><code>protected</code>만 볼 수 있다</td></tr>
+<tr><td><code>private</code> ↔ <code>public</code></td><td>같은 클래스 밖에서 보이나?</td><td><code>private</code>은 안 보임(비공개), <code>public</code>은 어디서나</td></tr>
+<tr><td>Java <code>static</code> ↔ C <code>static</code> 지역</td><td>무엇에 붙어 있나?</td><td>Java = 클래스에 붙어 공유 / C = 함수 호출이 끝나도 남는 칸</td></tr>
+<tr><td>원시 타입 인자 ↔ 배열·객체 인자</td><td>복사된 게 숫자인가, 주소인가?</td><td>숫자면 원본 그대로, 주소면 객체 안 변경이 원본에 보임</td></tr>
+<tr><td>소멸자 ↔ 가비지 컬렉터</td><td>Java에 있나?</td><td>Java는 소멸자 문법 없음, GC가 자동 회수</td></tr></table>
+<p>오늘 장면을 사례 순서로 한 번 더 꿰면 다음과 같습니다.</p>
+<table><tr><th>장면</th><th>하는 일</th><th>시험 개념</th></tr>
+<tr><td>①</td><td>소스를 바이트코드로, JVM이 실행</td><td>Java 특징 5 · 원시 타입 8 · 출력 메서드</td></tr>
+<tr><td>②</td><td>회원 틀 만들고 객체 찍기</td><td>클래스 · 객체 · <code>new</code> · <code>this</code> · GC</td></tr>
+<tr><td>③</td><td>테이블 객체가 태어나는 순서</td><td>생성자 · 기본 생성자 · <code>this(…)</code></td></tr>
+<tr><td>④</td><td>테이블 종류를 상속으로</td><td><code>extends</code> · 단일 상속 · <code>super</code></td></tr>
+<tr><td>⑤</td><td>계산 메서드 여러 개, 열기 동작 재정의</td><td>오버로딩 · 오버라이딩</td></tr>
+<tr><td>⑥</td><td>필드를 숨기고 통로 열기</td><td>접근 제어자 4종 · 캡슐화</td></tr>
+<tr><td>⑦</td><td>카페 전체 방문 수</td><td><code>static</code> 필드·메서드</td></tr>
+<tr><td>⑧</td><td>메서드에 값 넘겨 보기</td><td>값 복사 · 참조 복사 · 출력 추적</td></tr></table>
+<p>본문 코드는 모두 직접 컴파일해 돌려 본 결과입니다. JDK가 깔린 터미널이라면 <code>javac Main.java &amp;&amp; java Main</code> 두 단계로 확인할 수 있어요. 내일(D073)은 같은 객체지향을 Python으로 보면서 <code>self</code>와 <code>__init__</code>를 오늘의 <code>this</code>·생성자와 나란히 놓습니다.</p>
+
+<h2>10. 확인 문제 — 새 범위 3 · 누적 2</h2><div class="point"><b>핵심 한 줄</b>1~3번은 오늘 범위, 4~5번은 2과목에서 자주 나오는 개념입니다.</div>
+<p>코드 문제는 본문 예시와 클래스 이름·값이 모두 다릅니다. 값 칸과 생성자 순서를 적어 가며 풀어 보세요.</p>
+<ol class="quiz">
+<li>다음 중 Java 접근 제어자에 대한 설명으로 <b>옳은 것</b>은?<label class="opt"><input type="radio" name="D072-q1" value="1">① <code>private</code>으로 선언한 필드는 같은 패키지의 다른 클래스에서도 읽을 수 있다</label><label class="opt"><input type="radio" name="D072-q1" value="2">② 접근 제어자를 쓰지 않으면 어느 패키지의 클래스에서든 접근할 수 있다</label><label class="opt"><input type="radio" name="D072-q1" value="3">③ <code>protected</code> 멤버는 같은 패키지의 클래스와, 다른 패키지에 있는 하위 클래스에서 접근할 수 있다</label><label class="opt"><input type="radio" name="D072-q1" value="4">④ <code>internal</code>은 같은 패키지 안으로 접근을 제한하는 Java의 기본 접근 수준이다</label></li>
+<li>다음 Java 코드의 출력은?<pre><code>class Counter { int n; }
+public class Main {
+    static void bump(int a, int[] b, Counter c) { a += 3; b[0] += 5; c.n += 2; }
+    public static void main(String[] args) {
+        int x = 4;
+        int[] arr = {7, 8, 9};
+        Counter c = new Counter();
+        int y = x++;
+        int z = ++x;
+        bump(x, arr, c);
+        System.out.print(x + "," + y + "," + z + "," + arr[0] + "," + c.n);
+    }
+}</code></pre><label class="opt"><input type="radio" name="D072-q2" value="1">① <code>9,4,6,12,2</code></label><label class="opt"><input type="radio" name="D072-q2" value="2">② <code>6,4,6,7,0</code></label><label class="opt"><input type="radio" name="D072-q2" value="3">③ <code>6,5,6,12,2</code></label><label class="opt"><input type="radio" name="D072-q2" value="4">④ <code>6,4,6,12,2</code></label></li>
+<li>다음 Java 코드에서 <code>Console m = new Arcade(); m.run();</code>을 실행했을 때의 출력은?<pre><code>class Console {
+    Console() { System.out.print("C"); }
+    void run() { System.out.print("R"); }
+}
+class Arcade extends Console {
+    Arcade() { System.out.print("A"); }
+    void run() { super.run(); System.out.print("r"); }
+}</code></pre><label class="opt"><input type="radio" name="D072-q3" value="1">① <code>CARr</code></label><label class="opt"><input type="radio" name="D072-q3" value="2">② <code>CRAr</code></label><label class="opt"><input type="radio" name="D072-q3" value="3">③ <code>ArCR</code></label><label class="opt"><input type="radio" name="D072-q3" value="4">④ <code>CAr</code></label></li>
+<li>주사위숲의 보드게임 수업 릴레이션 <code>수업(강사번호, 모임번호, 강사이름, 수업일)</code>의 기본키는 (강사번호, 모임번호)이고, 함수 종속은 <code>강사번호 → 강사이름</code>, <code>(강사번호, 모임번호) → 수업일</code>이다. 이 릴레이션을 제2정규형으로 만들려면 어떻게 해야 하는가?<label class="opt"><input type="radio" name="D072-q4" value="1">① 모임번호와 수업일을 따로 떼어 이행 함수 종속을 없앤다</label><label class="opt"><input type="radio" name="D072-q4" value="2">② <code>(강사번호, 강사이름)</code> 릴레이션을 분리해 부분 함수 종속을 없앤다</label><label class="opt"><input type="radio" name="D072-q4" value="3">③ 다치 종속이 있는 속성을 두 릴레이션으로 나눈다</label><label class="opt"><input type="radio" name="D072-q4" value="4">④ 후보키가 아닌 결정자를 가진 종속을 분리한다</label></li>
+<li>아래 <code>대여(회원, 종류, 요금)</code> 표에서 다음 질의가 반환하는 행의 수는? 표 6행: (가, 파티, 2000) · (가, 전략, 4000) · (나, 전략, 4000) · (다, 파티, 2000) · (다, 전략, 4000) · (다, 전략, 4000). 질의: <code>SELECT 회원, COUNT(*) FROM 대여 WHERE 종류 = '전략' GROUP BY 회원 HAVING COUNT(*) &gt;= 2;</code><label class="opt"><input type="radio" name="D072-q5" value="1">① 1</label><label class="opt"><input type="radio" name="D072-q5" value="2">② 2</label><label class="opt"><input type="radio" name="D072-q5" value="3">③ 3</label><label class="opt"><input type="radio" name="D072-q5" value="4">④ 4</label></li>
+</ol><div class="answer-bar" data-id="D072" data-n="5"><code></code><button type="button">답안 복사</button></div><p><small>고른 뒤 <b>답안 복사</b> → 디스코드 공부 채널에 붙여넣기 하면 돼요.</small></p>
+<p>답장: 정처기 D072: 1)번호 2)번호 3)번호 4)번호 5)번호</p>
+<p><small>참고: <a href="https://docs.oracle.com/javase/tutorial/getStarted/intro/definition.html">Oracle Java Tutorials, About the Java Technology</a> · <a href="https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html">Primitive Data Types</a> · <a href="https://docs.oracle.com/javase/tutorial/java/javaOO/constructors.html">Providing Constructors</a> · <a href="https://docs.oracle.com/javase/tutorial/java/javaOO/thiskey.html">Using the this Keyword</a> · <a href="https://docs.oracle.com/javase/tutorial/java/IandI/super.html">Using the Keyword super</a> · <a href="https://docs.oracle.com/javase/tutorial/java/IandI/override.html">Overriding and Hiding Methods</a> · <a href="https://docs.oracle.com/javase/tutorial/java/javaOO/accesscontrol.html">Controlling Access to Members</a> · <a href="https://docs.oracle.com/javase/tutorial/java/javaOO/classvars.html">Understanding Class Members</a> · 본문 코드 출력은 Temurin JDK 21로 직접 컴파일·실행해 확인</small></p>
+<p class="meta"><a href="2026-12-15-R25.html">← R25</a>  </p>
+<script>
+document.querySelectorAll('.answer-bar').forEach(bar=>{
+  const id=bar.dataset.id,n=+bar.dataset.n,out=bar.querySelector('code'),btn=bar.querySelector('button');
+  const text=()=>'정처기 '+id+': '+Array.from({length:n},(_,i)=>{const c=document.querySelector('input[name="'+id+'-q'+(i+1)+'"]:checked');return (i+1)+')'+(c?c.value:'?')}).join(' ');
+  document.querySelectorAll('input[name^="'+id+'-q"]').forEach(r=>r.addEventListener('change',()=>{out.textContent=text()}));
+  out.textContent=text();
+  btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
+});
+</script>
+
+
+<script>
+// 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
+document.querySelectorAll('.steps').forEach(box=>{
+  const st=[...box.querySelectorAll(':scope > .step')]; let i=0, timer=null;
+  const head=document.createElement('div'); head.className='steps-head';
+  head.innerHTML='<b>'+(box.dataset.title||'단계별로 보기')+'</b><span class="steps-dots"></span>';
+  const dots=head.querySelector('.steps-dots');
+  st.forEach((_,k)=>{const d=document.createElement('button');d.type='button';d.className='dot';d.onclick=()=>{stop();show(k)};dots.append(d)});
+  const bar=document.createElement('div'); bar.className='steps-bar';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b};
+  const prev=mk('◀ 이전',()=>{stop();show(i-1)}), next=mk('다음 ▶',()=>{stop();show(i+1)});
+  const play=mk('▶▶ 자동',()=>{ if(timer){stop();return} play.textContent='■ 멈춤'; if(i===st.length-1) show(0); timer=setInterval(()=>{ if(i>=st.length-1){stop();return} show(i+1) },2600)});
+  function stop(){ if(timer){clearInterval(timer);timer=null} play.textContent='▶▶ 자동' }
+  function show(k){ i=Math.max(0,Math.min(st.length-1,k)); st.forEach((s,n)=>s.classList.toggle('on',n===i));
+    [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i)); prev.disabled=i===0; next.disabled=i===st.length-1;
+    }
+  box.prepend(head); box.append(bar); show(0);
+});
+</script>
+<div id="tp-seed" hidden></div><script>
+// 예제 표 패널: 실습 DB 표 + 📌로 고정한 표를 옆(PC)·아래(폰) 패널에 띄운다. 스크롤해도 따라오고, 열림 상태는 페이지를 옮겨도 유지.
+(function(){
+const KEY='pin:'+location.pathname, seed=document.getElementById('tp-seed');
+const main=document.querySelector('main');
+const tables=[...main.querySelectorAll('table')].filter(t=>!t.closest('.sql-run,.tpanel,#tp-seed,.quiz,.answer-bar,nav'));
+const panel=document.createElement('aside');panel.className='tpanel';
+panel.innerHTML='<div class="tp-head"><b>📋 예제 표</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div><div class="tp-body"></div>';
+const bodyEl=panel.querySelector('.tp-body');
+const btn=document.createElement('button');btn.type='button';btn.className='tp-btn';btn.textContent='📋 예제 표';
+let pins=JSON.parse(localStorage[KEY]||'[]');
+function label(t){let e=t,cap='';for(let k=0;k<4&&e&&!cap;k++){e=e.previousElementSibling;if(e&&/^(H[2-4]|P|B)$/.test(e.tagName))cap=e.textContent.trim()}
+  const f=t.closest('figure');if(f&&f.querySelector('figcaption'))cap=f.querySelector('figcaption').textContent.trim();
+  return (cap||'표').slice(0,40)}
+function render(){
+  let h='';
+  if(seed&&seed.innerHTML.trim())h+='<div class="tp-sec">실습 DB(실행 상자가 쓰는 표)</div>'+seed.innerHTML;
+  const ps=pins.filter(i=>tables[i]);
+  h+='<div class="tp-sec">📌 고정한 표</div>'+(ps.length?ps.map(i=>'<div class="tp-item"><div class="tp-name">'+label(tables[i]).replace(/</g,'&lt;')+' <button type="button" class="tp-go" data-i="'+i+'">본문 위치</button> <button type="button" class="tp-un" data-i="'+i+'">빼기</button></div>'+tables[i].outerHTML+'</div>').join(''):'<p class="tp-empty">본문 표 오른쪽 위 📌를 누르면 여기에 꽂혀요.</p>');
+  bodyEl.innerHTML=h;
+  bodyEl.querySelectorAll('.tp-un').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
+  bodyEl.querySelectorAll('.tp-go').forEach(b=>b.onclick=()=>{tables[+b.dataset.i].scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<1100)open(false)});
+  tables.forEach((t,i)=>{const p=t.previousElementSibling;if(p&&p.classList.contains('tp-pin'))p.classList.toggle('on',pins.includes(i))})}
+function toggle(i){pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];localStorage[KEY]=JSON.stringify(pins);render();if(pins.includes(i))open(true)}
+function open(o){document.body.classList.toggle('tp-open',o);localStorage.tpOpen=o?1:0;btn.textContent=o?'📋 닫기':'📋 예제 표'}
+tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tp-pin';b.title='예제 표 패널에 고정';b.textContent='📌';b.onclick=()=>toggle(i);t.before(b)});
+panel.querySelector('.tp-x').onclick=()=>open(false);btn.onclick=()=>open(!document.body.classList.contains('tp-open'));
+document.body.append(panel,btn);render();open(localStorage.tpOpen==='1');
+})();
+</script>
+<footer>2027년 정기 기사 1회 정보처리기사 필기 준비 · 공식 범위: Q-Net 2027~2029 출제기준</footer>
+</main></body></html>
