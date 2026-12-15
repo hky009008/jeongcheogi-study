@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
 <body><main>
 <nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
-<h1>R26 · 회의실 예약 서비스 한 바퀴 — 1과목 25장을 사례 하나로 다시 꿰기</h1><div class="meta">2026-12-16 · A1~A9 1과목 리뉴얼</div><style>main>figure.mermaid{max-width:720px}@media(prefers-color-scheme:dark){.steps figure figcaption{color:#d4d4d8}}</style>
+<h1>R26 · 회의실 예약 서비스 한 바퀴 — 1과목 25장을 사례 하나로 다시 꿰기</h1><div class="meta">2026-12-16 · A1~A9 1과목 리뉴얼</div><div class="box audio"><b>🎧 듣는 강의 (약 50분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 24분)</p><audio controls preload="none" src="../assets/audio/R26-1.mp3?v=1444" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 26분)</p><audio controls preload="none" src="../assets/audio/R26-2.mp3?v=1566" style="width:100%;margin-top:8px"></audio></div>
+<style>main>figure.mermaid{max-width:720px}@media(prefers-color-scheme:dark){.steps figure figcaption{color:#d4d4d8}}</style>
 <h1>회의실 예약 서비스 한 바퀴 — 1과목 25장을 사례 하나로 다시 꿰기</h1>
 <p><a href="2026-11-20-R01.html">R01</a>부터 <a href="2026-12-15-R25.html">R25</a>까지, 1과목 책 한 권을 스물다섯 장으로 나눠 걸었습니다. 그런데 하루 한 장씩 보면 각 장은 선명해도 “이게 전체에서 어디였더라”가 흐려집니다. 여행은 다녀와서 사진첩을 정리할 때 비로소 내 것이 된다고 하죠. 오늘이 그 사진첩 정리 날입니다. <b>새 개념은 넣지 않습니다.</b> 대신 R16부터 함께 만든 <b>사내 회의실 예약 서비스</b>(서버 하나 + 웹 · 안드로이드 · iOS, 총무팀 · QA 민지 님 · 경영지원팀)가 <b>처음 요구를 받던 날</b>로 되돌아가, 요구 한 줄에서 회사 시스템과 이어지기까지를 1과목 순서(A1 → A9) 그대로 다시 걷습니다.</p>
 <p>읽는 법은 이렇습니다. 장면 아홉 개는 각 장의 핵심 개념을 짧은 문단으로 다시 정의하고, 끝에 <b>결과물 → 다음 장면</b>을 붙여 이어지게 했습니다. 그다음 <b>헷갈리는 짝 20쌍을 ‘가르는 질문’ 하나씩</b>으로 정리하고, 지난 오답이 몰린 곳을 짚은 뒤, 마지막에 <b>20문항</b>으로 A1~A9 항목별 약점을 진단합니다. 이 결과로 12/20 1 · 2과목 40문항 실전에서 1과목 비중을 정합니다. 읽기 약 35분입니다.</p>
@@ -253,7 +254,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
