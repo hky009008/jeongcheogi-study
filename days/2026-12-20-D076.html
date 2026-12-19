@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>D076 등대 항구 서버 일요일 점검 — 입항 기록 프로그램 하나가 C·Java·Python과 리눅스를 지나고, 이어 실전 45문항</title>
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
+<body><main>
+<nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
+<h1>D076 · 등대 항구 서버 일요일 점검 — 입항 기록 프로그램 하나가 C·Java·Python과 리눅스를 지나고, 이어 실전 45문항</h1><div class="meta">2026-12-20 · C2·C3 주간 종합 + A1~A9·B1~B5 누적 주간 종합 · 1·2과목 40문항 실전</div><h1>D076 · 등대 항구 서버 일요일 점검 — 입항 기록 프로그램 하나가 C·Java·Python과 리눅스를 지나고, 이어 실전 45문항</h1>
+<p class="lead">이번 주(<a href="2026-12-14-D070.html">D070</a>~<a href="2026-12-19-D075.html">D075</a>)에는 C 배열·포인터, 구조체와 함수, Java 클래스, Python, 언어 유형·라이브러리·예외, 운영체제와 셸을 차례로 봤습니다. 오늘은 작은 항구의 등대 관측소 ‘파도잔’이 입항 기록 프로그램을 만들고 리눅스 서버에 올리는 하루를 따라가며 그 여섯 장을 한 줄로 꿰고, 이어서 1·2과목 40문항과 이번 주 5문항을 실전처럼 풉니다. 이번 주 범위의 핵심 묶음(C·Python 출력 추적, 예외·입출력, 운영체제·셸)은 모두 최근 20회 시험 중 18회 이상 나왔습니다.</p>
+<ul><li>이번 주 개념이 <b>언어 고르기 → 코드 손 추적 → 리눅스에서 실행 → 예외·표준 오류로 문제 찾기</b> 중 어디에 붙는지 말할 수 있습니다.</li><li>C 포인터·구조체 전달, Python 슬라이싱, Java 생성자 순서·동적 바인딩을 <b>손으로 추적해 출력</b>을 구할 수 있습니다.</li><li>헷갈리는 짝(커널↔셸, 절차형↔객체지향, 표준 출력↔표준 오류, 오버로딩↔오버라이딩, 환경 변수↔셸 변수, chmod 숫자↔기호)을 <b>가르는 질문 한 줄</b>로 가를 수 있습니다.</li><li>1과목 20 · 2과목 20문항을 시간 안에 풀고 <b>주요항목별 정답 수</b>로 다음 주 약점을 고를 수 있습니다.</li></ul>
+<div class="glance"><div><b>4</b>장면</div><div><b>3</b>단계 애니</div><div><b>15</b>그림·표</div><div><b>2</b>SQL 상자</div><div><b>45</b>실전 문항</div></div>
+<div class="box"><b>오늘 이야기의 흐름</b>프로그램을 만들려면 먼저 어떤 언어로 짤지 정하고(장면 1), 짠 코드가 정말 원하는 값을 내는지 손으로 따라가 본 뒤(장면 2), 서버에 올려 권한·환경 변수·스크립트로 돌리고(장면 3), 돌다가 넘어졌을 때 예외와 표준 오류로 원인을 찾습니다(장면 4). 그다음 헷갈리는 짝을 한 표로 가르고, 마지막에 실전 45문항으로 1·2과목까지 점검합니다.</div>
+
+<h2>오늘의 지도 — 일요일 점검은 무엇을 재는가</h2>
+<div class="point"><b>핵심 한 줄</b>오늘은 새 개념이 없습니다. 이번 주 내용을 사례 하나로 다시 이어 붙이고, 1·2과목 전 범위를 문항으로 재 보는 날입니다.</div>
+<div class="duo"><div><p>평일 카드는 개념 하나를 깊게 파는 데 집중했기 때문에, 개념끼리 어떻게 이어지는지는 따로 확인할 기회가 적었습니다. 일요일 점검은 등대 불을 새로 켜는 일이 아니라, 이번 주에 켜 둔 불이 정말 어디까지 비추는지 재 보는 일입니다. 아래 지도의 위 네 칸이 오늘 본문, 아래 두 칸이 정리와 실전입니다.</p></div><figure><svg viewBox="0 0 360 326" font-family="sans-serif" role="img" aria-label="이번 주 지도: 언어 고르기, 코드 손 추적, 리눅스에서 실행, 문제 찾기, 가르는 질문, 실전 45문항">
+<rect width="360" height="326" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d076a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="16" y="24" font-size="14" font-weight="700" fill="#222">등대 일지 프로그램 한 개의 일생</text><text x="344" y="24" font-size="14" font-weight="700" fill="#444" text-anchor="end">지난 카드</text><path d="M36 76 L36 86" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d076a)"/><path d="M36 124 L36 134" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d076a)"/><path d="M36 172 L36 182" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d076a)"/><path d="M36 220 L36 230" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d076a)"/><path d="M36 268 L36 278" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d076a)"/><rect x="16" y="38" width="328" height="38" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="28" y="55" font-size="15" font-weight="700" fill="#2a5db0">① 언어 고르기</text><text x="28" y="71" font-size="14" fill="#444">C · Java · Python</text><text x="334" y="63" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="end">D070·72·73·74</text><rect x="16" y="86" width="328" height="38" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="28" y="103" font-size="15" font-weight="700" fill="#2a5db0">② 코드 손 추적</text><text x="28" y="119" font-size="14" fill="#444">포인터 · 슬라이싱 · 상속</text><text x="334" y="111" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="end">D070~D073</text><rect x="16" y="134" width="328" height="38" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="28" y="151" font-size="15" font-weight="700" fill="#2f7d4a">③ 리눅스에서 실행</text><text x="28" y="167" font-size="14" fill="#444">chmod · export · 스크립트</text><text x="334" y="159" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="end">D075</text><rect x="16" y="182" width="328" height="38" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="28" y="199" font-size="15" font-weight="700" fill="#2f7d4a">④ 문제 찾기</text><text x="28" y="215" font-size="14" fill="#444">예외 · 표준 오류</text><text x="334" y="207" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="end">D074·D075</text><rect x="16" y="230" width="328" height="38" rx="8" fill="#f1eaf8" stroke="#6a3d9a" stroke-width="1.5"/><text x="28" y="247" font-size="15" font-weight="700" fill="#6a3d9a">⑤ 가르는 질문</text><text x="28" y="263" font-size="14" fill="#444">헷갈리는 짝 14쌍</text><text x="334" y="255" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="end">이번 주 + 누적</text><rect x="16" y="278" width="328" height="38" rx="8" fill="#fbeae8" stroke="#b03a2e" stroke-width="1.5"/><text x="28" y="295" font-size="15" font-weight="700" fill="#b03a2e">⑥ 실전 45문항</text><text x="28" y="311" font-size="14" fill="#444">1과목 20 · 2과목 20 · 5</text><text x="334" y="303" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="end">점수 기록</text>
+</svg><figcaption>이번 주 지도 — 위 네 칸이 등대 일지 프로그램 하나를 만들고 돌리는 순서이고, 오른쪽 글자는 그 내용을 처음 배운 카드입니다. 아래 두 칸이 오늘의 점검.</figcaption></figure></div>
+
+<div class="duo"><div><p>본문은 20분 안팎으로 읽고, 나머지 시간은 문항에 씁니다. 실제 필기시험은 과목당 20문항이고 과목마다 40점 이상, 평균 60점 이상이어야 합격입니다. 이 페이지는 운영 기준으로 <b>과목당 14/20(70%)</b>을 목표선으로 잡았습니다. 공식 합격선이 아니라, 시험장 긴장으로 몇 문항 놓쳐도 버틸 여유를 둔 연습용 기준이에요.</p></div><figure><svg viewBox="0 0 360 148" font-family="sans-serif" role="img" aria-label="오늘 일정: 읽기 20분, 1과목 25분, 2과목 25분, 이번 주 5문항 10분, 점수 기록 5분">
+<rect width="360" height="148" rx="12" fill="#f7f7f4"/>
+<text x="16" y="24" font-size="15" font-weight="700" fill="#222">오늘 쓰는 시간 85분</text><rect x="16" y="40" width="64" height="44" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="48.0" y="60" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">읽기</text><text x="48.0" y="78" font-size="14" fill="#444" text-anchor="middle">20분</text><rect x="80" y="40" width="79" height="44" rx="6" fill="#fff4e0" stroke="#b5730d" stroke-width="1.5"/><text x="119.5" y="60" font-size="14" font-weight="700" fill="#b5730d" text-anchor="middle">1과목</text><text x="119.5" y="78" font-size="14" fill="#444" text-anchor="middle">25분</text><rect x="159" y="40" width="78" height="44" rx="6" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="198.0" y="60" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">2과목</text><text x="198.0" y="78" font-size="14" fill="#444" text-anchor="middle">25분</text><rect x="237" y="40" width="52" height="44" rx="6" fill="#f1eaf8" stroke="#6a3d9a" stroke-width="1.5"/><text x="263.0" y="60" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle">C</text><text x="263.0" y="78" font-size="14" fill="#444" text-anchor="middle">10분</text><rect x="289" y="40" width="55" height="44" rx="6" fill="#ececec" stroke="#555" stroke-width="1.5"/><text x="316.5" y="60" font-size="14" font-weight="700" fill="#555" text-anchor="middle">기록</text><text x="316.5" y="78" font-size="14" fill="#444" text-anchor="middle">5분</text><text x="16" y="112" font-size="14" fill="#444">1~20번 → 21~40번 → 41~45번 순서</text><text x="16" y="134" font-size="14" fill="#444">모르는 문항은 표시만 하고 넘기기</text>
+</svg><figcaption>오늘 일정 — 실제 시험은 과목당 20문항을 30분 안팎에 푸는 셈이라, 오늘은 조금 빠듯하게 25분으로 연습합니다.</figcaption></figure></div>
+
+<p><b>→ 이 장면의 결과물:</b> 오늘 할 일의 순서와 시간표. 그래서 다음 장면은 프로그램의 첫 결정, 언어 고르기입니다.</p>
+
+<h2>장면 1 — 입항 기록 프로그램의 언어 고르기 (C · Java · Python) <span class="tag">기출 12회</span></h2>
+<div class="point"><b>핵심 한 줄</b>언어 유형은 “프로그램을 무엇의 묶음으로 보느냐”로 나뉩니다. 절차(순서), 객체(데이터+행동), 선언(원하는 결과)이 그 기준입니다.</div>
+<p>파도잔 관측소에는 세 가지 일이 있습니다. 등대 램프 제어 보드에 들어갈 작은 프로그램, 항구 관리 사무소와 주고받는 입항 기록 서비스, 매일 밤 기록을 정리하는 짧은 자동화입니다. 일마다 어울리는 언어가 다르기 때문에, 이번 주 D074에서 본 <b>언어 유형</b>이 바로 여기서 쓰입니다.</p>
+<p><b>절차형 언어</b>는 프로그램을 “위에서 아래로 실행되는 명령의 순서와 그 순서를 묶은 함수”로 보는 언어입니다. C가 대표이고, 메모리를 직접 다룰 수 있어 빠르고 작습니다. 대신 데이터와 그 데이터를 다루는 함수가 따로 놀아서 규모가 커지면 관리가 어렵습니다. 램프 보드처럼 자원이 빠듯한 곳에 C를 쓰는 것은 등대 기계실에서 직접 톱니를 맞추는 일과 비슷합니다.</p>
+<p><b>객체지향 언어</b>는 데이터(필드)와 그 데이터를 다루는 행동(메서드)을 <b>객체</b> 하나로 묶고, 상속·다형성·캡슐화로 재사용하는 언어입니다. Java가 대표이며, 입항 기록 서비스처럼 여러 사람이 오래 고쳐 가며 쓰는 시스템에 맞습니다. Python과 C++도 객체지향을 지원합니다.</p>
+<p><b>스크립트 언어</b>는 컴파일 과정 없이 인터프리터가 소스를 바로 읽어 실행하는 가벼운 언어입니다. Python, JavaScript, PHP, Bash 셸 스크립트가 여기에 듭니다. 고치고 바로 돌려 볼 수 있어 야간 정리 자동화에 잘 맞습니다. Python은 일지를 쓰자마자 읽어 주는 서기처럼, 저장 버튼 대신 실행 버튼만 누르면 됩니다.</p>
+<p><b>선언형 언어</b>는 “어떻게”의 순서를 쓰지 않고 “무엇을 원하는지”만 적으면 처리 방법은 시스템이 정하는 언어입니다. SQL, HTML, Prolog가 예입니다. 그 아래 갈래인 <b>함수형 언어</b>는 값을 바꾸는 대입 대신 함수의 조합으로 계산하는 언어로, Haskell·LISP가 대표입니다. 시험에서는 C를 “선언형”이라 하거나 SQL을 “절차형”이라 하는 선지가 함정입니다.</p>
+<p>한 장 요약 — 세 언어를 등대 일에 맞춰 놓으면 이렇습니다.</p>
+<table class="tight"><tr><th>항목</th><th>C</th><th>Java</th><th>Python</th></tr><tr><td>유형</td><td>절차형</td><td>객체지향</td><td>스크립트(객체지향 지원)</td></tr><tr><td>실행 방식</td><td>컴파일 → 기계어</td><td>컴파일 → 바이트코드 → JVM</td><td>인터프리터가 바로 실행</td></tr><tr><td>타입 결정</td><td>정적(선언 시)</td><td>정적(선언 시)</td><td>동적(실행 중)</td></tr><tr><td>파도잔에서 맡길 일</td><td>램프 제어 보드</td><td>입항 기록 서비스</td><td>야간 정리 자동화</td></tr></table>
+<div class="box"><b>시험에는 이렇게 나와요</b>“스크립트 언어가 <b>아닌</b> 것”(C·Java 같은 컴파일 언어가 정답), “절차형 언어의 특징”, “선언형 언어 예”가 단골입니다. Java가 플랫폼에 독립적인 이유는 바이트코드를 JVM이 실행하기 때문이라는 설명도 자주 붙습니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 램프 보드는 C, 기록 서비스는 Java, 야간 정리는 Python. 그래서 다음 장면은 세 언어로 짠 코드를 손으로 따라가 보는 일입니다.</p>
+
+<h2>장면 2 — 코드 흐름 손 추적 (C · Python · Java) <span class="tag">기출 19회</span></h2>
+<div class="point"><b>핵심 한 줄</b>출력 추적 문제는 “변수 표를 한 줄씩 갱신하는 일”입니다. 머리로 돌리지 말고 표를 그리면 실수가 사라집니다.</div>
+<p>장면 1에서 언어를 정했으니, 이제 짠 코드가 정말 원하는 값을 내는지 확인해야 합니다. 필기 3과목의 코드 문항은 대부분 “이 코드의 출력은?”이라 이번 주 내용 중 가장 점수가 걸린 부분입니다. 언어별로 하나씩, 이번 주의 함정만 골라 다시 따라가 봅니다.</p>
+
+<h3>C — 배열, 포인터, printf <span class="tag">기출 18회</span></h3>
+<div class="duo"><div><p><b>배열</b>은 같은 타입의 값을 메모리에 빈틈없이 이어 붙인 묶음이고, 배열 이름은 그 첫 칸의 주소처럼 쓰입니다. <b>문자열</b>은 C에서 따로 있는 타입이 아니라 char 배열 끝에 <code>'\0'</code>(널 문자)을 붙인 것이라, 길이 5짜리 단어를 담으려면 6칸이 필요합니다. <b>포인터</b>는 주소를 값으로 담는 변수이고, <code>*</code>를 붙이면 그 주소에 있는 값을 꺼냅니다. 배열 이름은 항구 첫 부두의 주소이고, 포인터는 “다음 부두로 두 칸 가세요” 하는 안내판입니다.</p>
+<p>포인터에 정수를 더하면 바이트 단위가 아니라 <b>가리키는 타입 한 칸</b> 단위로 움직입니다. 그래서 <code>p = tide + 1</code>이면 p는 두 번째 칸을 가리키고, <code>*(p + i)</code>는 <code>tide[1 + i]</code>와 같습니다. 아래 그림의 화살표가 그 대응입니다.</p></div><figure><svg viewBox="0 0 360 228" font-family="sans-serif" role="img" aria-label="배열 tide 네 칸과 두 번째 칸을 가리키는 포인터 p, *(p+0)부터 *(p+2)까지 화살표">
+<rect width="360" height="228" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d076b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a5db0"/></marker></defs><text x="16" y="24" font-size="14" fill="#222">int tide[] = {3, 5, 2, 8};  int *p = tide + 1;</text><rect x="40" y="72" width="64" height="60" rx="4" fill="#ececec" stroke="#555" stroke-width="1.5"/><text x="72" y="96" font-size="16" font-weight="700" fill="#222" text-anchor="middle">3</text><text x="72" y="122" font-size="14" fill="#444" text-anchor="middle">tide[0]</text><rect x="112" y="72" width="64" height="60" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="144" y="96" font-size="16" font-weight="700" fill="#222" text-anchor="middle">5</text><text x="144" y="122" font-size="14" fill="#444" text-anchor="middle">tide[1]</text><rect x="184" y="72" width="64" height="60" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="216" y="96" font-size="16" font-weight="700" fill="#222" text-anchor="middle">2</text><text x="216" y="122" font-size="14" fill="#444" text-anchor="middle">tide[2]</text><rect x="256" y="72" width="64" height="60" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="288" y="96" font-size="16" font-weight="700" fill="#222" text-anchor="middle">8</text><text x="288" y="122" font-size="14" fill="#444" text-anchor="middle">tide[3]</text><path d="M144 170 L144 136" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d076b)"/><text x="144" y="186" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">*(p+0)</text><path d="M216 170 L216 136" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d076b)"/><text x="216" y="186" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">*(p+1)</text><path d="M288 170 L288 136" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d076b)"/><text x="288" y="186" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">*(p+2)</text><path d="M60 56 L140 56 L140 70" stroke="#b03a2e" stroke-width="2" fill="none" marker-end="url(#d076b)"/><text x="20" y="56" font-size="15" font-weight="700" fill="#b03a2e">p</text><text x="16" y="214" font-size="14" fill="#444">p+1은 “1바이트 뒤”가 아니라 “int 한 칸 뒤”</text>
+</svg><figcaption>포인터 그림 — p는 tide[1]을 가리키므로 *(p+0)=5, *(p+1)=2, *(p+2)=8. 첫 칸(회색)은 이 반복에서 한 번도 읽히지 않습니다.</figcaption></figure></div>
+
+<div class="box"><b>먼저 예상해 보기</b>아래 반복이 끝났을 때 s는 몇일까요? printf의 두 번째 숫자 <code>*p</code>는 3일까요, 5일까요?</div>
+<div class="steps" data-title="포인터로 훑는 반복문 한 줄씩"><div class="step"><pre><code>int tide[] = {3, 5, 2, 8};
+int *p = tide + 1;
+int s = 0;
+for (int i = 0; i &lt; 3; i++)
+    s = s * 2 + *(p + i);
+printf("%d %d\n", s, *p);</code></pre><table class="tight"><tr><th>지금</th><th>i</th><th>*(p+i)</th><th>s</th></tr><tr class="hi"><td>시작</td><td>—</td><td>—</td><td>0</td></tr></table><p class="cap">① p는 tide[1](값 5)을 가리키고 s는 0에서 출발합니다.</p></div><div class="step"><pre><code>int tide[] = {3, 5, 2, 8};
+int *p = tide + 1;
+int s = 0;
+for (int i = 0; i &lt; 3; i++)
+    s = s * 2 + *(p + i);
+printf("%d %d\n", s, *p);</code></pre><table class="tight"><tr><th>지금</th><th>i</th><th>*(p+i)</th><th>s</th></tr><tr class="hi"><td>1회차</td><td>0</td><td>5</td><td>0×2+5 = 5</td></tr></table><p class="cap">② i=0: *(p+0)은 p가 가리키는 칸 그대로 5. s = 0×2 + 5 = 5.</p></div><div class="step"><pre><code>int tide[] = {3, 5, 2, 8};
+int *p = tide + 1;
+int s = 0;
+for (int i = 0; i &lt; 3; i++)
+    s = s * 2 + *(p + i);
+printf("%d %d\n", s, *p);</code></pre><table class="tight"><tr><th>지금</th><th>i</th><th>*(p+i)</th><th>s</th></tr><tr class="hi"><td>2회차</td><td>1</td><td>2</td><td>5×2+2 = 12</td></tr></table><p class="cap">③ i=1: 한 칸 뒤 tide[2]=2. 앞의 s를 두 배 한 뒤 더하니 12.</p></div><div class="step"><pre><code>int tide[] = {3, 5, 2, 8};
+int *p = tide + 1;
+int s = 0;
+for (int i = 0; i &lt; 3; i++)
+    s = s * 2 + *(p + i);
+printf("%d %d\n", s, *p);</code></pre><table class="tight"><tr><th>지금</th><th>i</th><th>*(p+i)</th><th>s</th></tr><tr class="hi"><td>3회차</td><td>2</td><td>8</td><td>12×2+8 = 32</td></tr></table><p class="cap">④ i=2: tide[3]=8. s = 24 + 8 = 32. i=3이 되면 조건 i&lt;3이 거짓이라 빠져나옵니다.</p></div><div class="step"><pre><code>int tide[] = {3, 5, 2, 8};
+int *p = tide + 1;
+int s = 0;
+for (int i = 0; i &lt; 3; i++)
+    s = s * 2 + *(p + i);
+printf("%d %d\n", s, *p);</code></pre><table class="tight"><tr><th>지금</th><th>i</th><th>*(p+i)</th><th>s</th></tr><tr class="hi"><td>printf</td><td>—</td><td>*p = 5</td><td>32</td></tr></table><p class="cap">⑤ <code>%d %d</code> 자리에 s와 *p가 차례로 들어가 <code>32 5</code>가 찍힙니다. 서버 gcc로 실행한 출력도 같습니다.</p></div></div>
+<p><b>printf</b>는 서식 문자열의 <code>%d</code>(정수)·<code>%f</code>(실수)·<code>%c</code>(문자)·<code>%s</code>(문자열) 자리에 뒤의 값을 차례로 끼워 출력하는 함수입니다. 폭과 정렬도 서식에 적습니다. 반대로 <b>scanf</b>는 입력을 받아 변수에 넣는 함수라서, 값을 넣을 <b>주소</b>가 필요해 <code>scanf("%d", &amp;n)</code>처럼 변수 앞에 <code>&amp;</code>를 붙입니다(배열 이름은 이미 주소라 붙이지 않음). 서버에서 서식 세 개를 실행해 본 결과입니다.</p>
+<table class="tight"><tr><th>서식</th><th>값</th><th>출력(대괄호는 칸 표시)</th></tr><tr><td><code>%5d</code></td><td>42</td><td><code>[   42]</code> 5칸, 오른쪽 정렬</td></tr><tr><td><code>%-5d</code></td><td>42</td><td><code>[42   ]</code> 5칸, 왼쪽 정렬</td></tr><tr><td><code>%05.1f</code></td><td>3.14159</td><td><code>[003.1]</code> 전체 5칸, 소수 1자리, 빈칸은 0</td></tr></table>
+<p>배열은 <b>이분 검색</b>과도 짝입니다. 이분 검색은 <b>정렬된</b> 배열에서 가운데 값과 찾는 값을 비교해 절반을 버리는 일을 반복하는 탐색으로, n개 중 하나를 log₂n번 안팎의 비교로 찾습니다. 정렬이 안 된 배열에 쓰면 답이 틀린다는 것이 시험의 단골 조건입니다.</p>
+<p>2차원 배열 <code>m[2][3]</code>은 “행 2개 × 열 3개”를 메모리에 행 순서로 이어 붙인 것이고, <code>m[1][2]</code>는 둘째 행 셋째 칸입니다. 포인터로는 <code>*(*(m+1)+2)</code>로 같은 칸을 읽습니다(<code>m+1</code>이 한 행 뒤를 가리키기 때문). 출력 서식 안의 <code>\n</code>은 줄바꿈, <code>\t</code>는 탭 같은 이스케이프 문자이고, 역슬래시 자체를 찍으려면 <code>\\</code>를 씁니다. 이 세 가지(2차원 배열 추적, 서식, 이스케이프)가 C 출력 문제의 단골 함정입니다.</p>
+
+<h3>C — 구조체, 함수, 재귀, static</h3>
+<div class="duo"><div><p><b>구조체</b>는 서로 다른 타입의 값을 이름 붙인 멤버로 묶은 사용자 정의 타입입니다. 램프의 밝기·색·번호를 <code>struct Lamp</code> 하나로 묶으면 함수에 한 덩어리로 넘길 수 있습니다. 멤버는 변수에서 <code>L.bright</code>, 포인터에서 <code>p-&gt;bright</code>로 꺼냅니다.</p>
+<p>C의 함수 인자는 기본적으로 <b>값 전달</b>이라, 구조체를 그대로 넘기면 함수 안에는 복사본이 생기고 원본은 바뀌지 않습니다. 원본을 바꾸려면 주소(포인터)를 넘겨야 합니다. 이번 주 D071의 가장 큰 함정이 이 차이였습니다.</p></div><figure><svg viewBox="0 0 360 232" font-family="sans-serif" role="img" aria-label="구조체를 값으로 넘기면 복사본만 바뀌어 원본 50이 유지되고, 주소로 넘기면 원본이 60으로 바뀜">
+<rect width="360" height="232" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d076c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="90" y="24" font-size="15" font-weight="700" fill="#b5730d" text-anchor="middle">up1(L) 값 전달</text><text x="270" y="24" font-size="15" font-weight="700" fill="#2a5db0" text-anchor="middle">up2(&L) 포인터 전달</text><path d="M180 36 L180 222" stroke="#999" stroke-width="1" fill="none"/><path d="M90 94 L90 128" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d076c)"/><rect x="26" y="44" width="128" height="50" rx="6" fill="#fff4e0" stroke="#b5730d" stroke-width="1.5"/><text x="90" y="66" font-size="14" font-weight="700" fill="#222" text-anchor="middle">main의 L</text><text x="90" y="86" font-size="14" fill="#444" text-anchor="middle">bright 50</text><rect x="26" y="132" width="128" height="50" rx="6" fill="#ffffff" stroke="#b5730d" stroke-width="1.5" stroke-dasharray="5 4"/><text x="90" y="154" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복사본 l</text><text x="90" y="174" font-size="14" fill="#444" text-anchor="middle">50 → 60</text><text x="90" y="206" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">원본은 50 그대로</text><path d="M270 132 L270 98" stroke="#2a5db0" stroke-width="2" fill="none" marker-end="url(#d076c)"/><rect x="206" y="44" width="128" height="50" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="270" y="66" font-size="14" font-weight="700" fill="#222" text-anchor="middle">main의 L</text><text x="270" y="86" font-size="14" fill="#444" text-anchor="middle">bright 60</text><rect x="206" y="132" width="128" height="50" rx="6" fill="#ffffff" stroke="#2a5db0" stroke-width="1.5"/><text x="270" y="154" font-size="14" font-weight="700" fill="#222" text-anchor="middle">주소 l</text><text x="270" y="174" font-size="14" fill="#444" text-anchor="middle">l->bright += 10</text><text x="270" y="206" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">원본이 60으로</text>
+</svg><figcaption>구조체 전달 두 가지 — 서버 실행 결과 up1 뒤 50, up2 뒤 60. 점선 상자는 함수가 끝나면 사라지는 복사본입니다.</figcaption></figure></div>
+
+<p>함수를 호출하기 전에 이름·반환형·매개변수만 미리 알려 두는 선언을 <b>함수 프로토타입</b>이라 합니다(<code>int sum(int k);</code>). main 아래에 함수 본문을 둬도 컴파일러가 호출 모양을 검사할 수 있게 해 줍니다. <b>재귀</b>는 함수가 자기 자신을 다시 부르는 것이고, 호출할 때마다 매개변수와 지역 변수가 <b>스택</b>(나중에 들어간 것이 먼저 나오는 호출 기록 더미)에 한 층씩 쌓였다가 거꾸로 풀립니다. <b>static 지역 변수</b>는 함수가 끝나도 사라지지 않고 값을 유지해, 초기화는 처음 한 번만 일어납니다.</p>
+<pre><code>int visit(void) { static int n = 0; n++; return n; }
+int sum(int k) { if (k == 0) return 0; return k + sum(k - 1); }
+
+visit(); visit(); printf("%d\n", visit());   // 3  (n이 0으로 돌아가지 않음)
+printf("%d\n", sum(4));                      // 10 (4+3+2+1+0, 스택 다섯 층)</code></pre>
+
+<h3>Python — 슬라이싱과 리스트 컴프리헨션 <span class="tag">기출 19회</span></h3>
+<div class="duo"><div><p><b>Python</b>은 들여쓰기로 블록을 나누고 변수 타입을 실행 중에 정하는 인터프리터 언어입니다. 리스트·문자열에서 일부를 잘라 새 리스트를 만드는 문법이 <b>슬라이싱</b> <code>[시작:끝:간격]</code>이고, <b>끝 번호는 포함하지 않는다</b>는 것과 <b>음수 번호는 뒤에서 센다</b>는 것 두 가지만 지키면 됩니다. 간격이 음수면 뒤쪽으로 걸어가며 줍습니다.</p></div><figure><svg viewBox="0 0 360 262" font-family="sans-serif" role="img" aria-label="여섯 칸 리스트에 앞 번호 0~5와 뒤 번호 -6~-1을 적고, 네 가지 슬라이싱 결과를 보여 줌">
+<rect width="360" height="262" rx="12" fill="#f7f7f4"/>
+<text x="16" y="24" font-size="14" fill="#222">ships = ['등불', … , '은빛']</text><rect x="18" y="54" width="50" height="38" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.5"/><text x="43" y="78" font-size="14" font-weight="700" fill="#222" text-anchor="middle">등불</text><text x="43" y="46" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">0</text><text x="43" y="110" font-size="14" fill="#b03a2e" text-anchor="middle">-6</text><rect x="72" y="54" width="50" height="38" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="97" y="78" font-size="14" font-weight="700" fill="#222" text-anchor="middle">바람</text><text x="97" y="46" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">1</text><text x="97" y="110" font-size="14" fill="#b03a2e" text-anchor="middle">-5</text><rect x="126" y="54" width="50" height="38" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="151" y="78" font-size="14" font-weight="700" fill="#222" text-anchor="middle">물새</text><text x="151" y="46" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">2</text><text x="151" y="110" font-size="14" fill="#b03a2e" text-anchor="middle">-4</text><rect x="180" y="54" width="50" height="38" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="205" y="78" font-size="14" font-weight="700" fill="#222" text-anchor="middle">청어</text><text x="205" y="46" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">3</text><text x="205" y="110" font-size="14" fill="#b03a2e" text-anchor="middle">-3</text><rect x="234" y="54" width="50" height="38" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.5"/><text x="259" y="78" font-size="14" font-weight="700" fill="#222" text-anchor="middle">노을</text><text x="259" y="46" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">4</text><text x="259" y="110" font-size="14" fill="#b03a2e" text-anchor="middle">-2</text><rect x="288" y="54" width="50" height="38" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.5"/><text x="313" y="78" font-size="14" font-weight="700" fill="#222" text-anchor="middle">은빛</text><text x="313" y="46" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">5</text><text x="313" y="110" font-size="14" fill="#b03a2e" text-anchor="middle">-1</text><text x="16" y="138" font-size="14" fill="#444">파랑 = 앞에서 센 번호 · 빨강 = 뒤에서 센 번호</text><text x="16" y="166" font-size="14" font-weight="700" fill="#2f7d4a" font-family="monospace" xml:space="preserve">ships[1:4]</text><text x="146" y="166" font-size="14" fill="#222" font-family="monospace" xml:space="preserve">→ [&#x27;바람&#x27;,&#x27;물새&#x27;,&#x27;청어&#x27;]</text><text x="16" y="190" font-size="14" font-weight="700" fill="#2f7d4a" font-family="monospace" xml:space="preserve">ships[::2]</text><text x="146" y="190" font-size="14" fill="#222" font-family="monospace" xml:space="preserve">→ [&#x27;등불&#x27;,&#x27;물새&#x27;,&#x27;노을&#x27;]</text><text x="16" y="214" font-size="14" font-weight="700" fill="#2f7d4a" font-family="monospace" xml:space="preserve">ships[-2:]</text><text x="146" y="214" font-size="14" fill="#222" font-family="monospace" xml:space="preserve">→ [&#x27;노을&#x27;,&#x27;은빛&#x27;]</text><text x="16" y="238" font-size="14" font-weight="700" fill="#2f7d4a" font-family="monospace" xml:space="preserve">ships[4:1:-1]</text><text x="146" y="238" font-size="14" fill="#222" font-family="monospace" xml:space="preserve">→ [&#x27;노을&#x27;,&#x27;청어&#x27;,&#x27;물새&#x27;]</text>
+</svg><figcaption>슬라이싱 눈금 — 초록 칸이 ships[1:4]. 끝 번호 4번 칸(노을)은 들어가지 않습니다. 간격이 음수면 뒤로 걸어가며 줍습니다(마지막 줄). 결과는 python3로 실행한 값.</figcaption></figure></div>
+
+<p><b>리스트 컴프리헨션</b>은 반복문과 조건을 한 줄 대괄호 안에 넣어 새 리스트를 만드는 문법입니다. 예를 들어 <code>[len(x)*10 for x in ['등불호','바람','물새선'] if len(x) &gt; 2]</code>는 세 글자 이상인 이름만 골라 길이×10을 담아 <code>[30, 30]</code>이 됩니다. 읽는 순서는 “for → if → 맨 앞 식”입니다. 클래스 메서드의 첫 매개변수 <code>self</code>는 호출한 객체 자신이라, 메서드 안에서 <code>self.이름</code>으로 그 객체의 값을 읽습니다.</p>
+<p>Python의 묶음 자료형 네 가지는 “바꿀 수 있나, 순서가 있나, 중복을 허용하나”로 가릅니다. <b>리스트</b> <code>[1, 2]</code>는 순서가 있고 값을 바꿀 수 있으며, <b>튜플</b> <code>(1, 2)</code>는 순서가 있지만 한 번 만들면 바꿀 수 없어서 <code>t[0] = 9</code>를 하면 오류(TypeError)가 납니다. <b>세트</b> <code>{1, 1, 2}</code>는 순서 없이 중복을 없애 <code>{1, 2}</code>만 남기고, <b>딕셔너리</b> <code>{'a': 1}</code>는 키로 값을 찾는 짝의 묶음이라 <code>d['a']</code>가 <code>1</code>입니다. 숫자 범위를 만드는 <code>range(2, 10, 3)</code>은 끝 번호를 포함하지 않아 2·5·8이 됩니다. 서버 python3로 실행해 확인한 값입니다.</p>
+
+<h3>Java — 생성자, 상속, 오버로딩·오버라이딩, 접근 제어자 <span class="tag">기출 19회</span></h3>
+<div class="duo"><div><p><b>Java</b>는 모든 코드를 클래스 안에 두는 객체지향 언어입니다. <b>생성자</b>는 <code>new</code>로 객체를 만들 때 자동 호출되는, 클래스 이름과 같고 반환형이 없는 특별한 메서드입니다. 자식 클래스의 객체를 만들면 자식 생성자 첫 줄에 보이지 않는 <code>super()</code>가 있어서 <b>부모 생성자가 먼저</b> 실행됩니다. 부모 생성자는 자식보다 먼저 도착하는 선배 등대지기라, 신입이 자리에 앉기 전에 인사부터 합니다.</p>
+<p><b>오버로딩</b>은 한 클래스 안에서 이름은 같고 매개변수의 개수·타입이 다른 메서드를 여러 개 두는 것이고, <b>오버라이딩</b>은 부모의 메서드를 자식이 같은 이름·같은 매개변수로 다시 정의하는 것입니다. 오버라이딩된 메서드는 변수 타입이 아니라 <b>실제 객체의 타입</b>에 따라 실행할 메서드가 정해지는데, 이것을 동적 바인딩이라 합니다.</p></div><figure class="mermaid"><img src="../assets/5bb9560d382136f1.png" alt="도식" loading="lazy" style="width:195px"></figure></div>
+
+<p>위 구조에서 <code>Signal s = new StormSignal(); s.alert();</code>를 실행하면 순서는 <b>Signal() → StormSignal() → StormSignal의 alert()</b>입니다. 변수 s의 타입은 Signal이지만 실제로 만들어진 것은 StormSignal이라, 폭풍 경보 쪽 alert()가 불립니다. “부모 타입 변수니까 부모 메서드”라고 고르는 것이 이 유형의 대표 함정입니다.</p>
+<p><b>접근 제어자</b>는 필드·메서드를 어디까지 보여 줄지 정하는 키워드로, 넓은 순서대로 네 단계입니다.</p>
+<table class="tight"><tr><th>접근 제어자</th><th>보이는 범위</th></tr><tr><td><code>public</code></td><td>어디서나</td></tr><tr><td><code>protected</code></td><td>같은 패키지 + 다른 패키지의 자식 클래스</td></tr><tr><td>default(아무것도 안 씀)</td><td>같은 패키지 안</td></tr><tr><td><code>private</code></td><td>같은 클래스 안</td></tr></table>
+<div class="box"><b>시험에는 이렇게 나와요</b>C는 포인터 연산 <code>*(p+i)</code>와 printf 서식, 구조체 값 전달 뒤 원본 값, static 누적값을 묻습니다. Python은 끝 번호를 포함한 것처럼 만든 선지와 음수 간격 슬라이싱이 함정입니다. Java는 생성자 출력 순서와 “부모 타입 변수로 부른 오버라이딩 메서드”의 출력, 그리고 접근 제어자가 <b>아닌</b> 것(예: <code>internal</code>)을 고르게 합니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 세 언어의 코드가 원하는 값을 내는 것을 손으로 확인했습니다. 그래서 다음 장면은 이 프로그램을 리눅스 서버에 올려 실제로 돌리는 일입니다.</p>
+
+<h2>장면 3 — 리눅스 서버에서 실행 환경 만들기 (운영체제 · 셸 · chmod · 환경 변수 · 셸 스크립트) <span class="tag">기출 18회</span></h2>
+<div class="point"><b>핵심 한 줄</b>프로그램이 서버에서 돌려면 실행 권한(chmod), 물려줄 설정(환경 변수), 순서를 적어 둔 대본(셸 스크립트)이 필요합니다.</div>
+<div class="duo"><div><p>장면 2의 코드는 내 노트북에서만 돌았습니다. 관측소 서버에서 매일 밤 돌게 하려면 그 서버의 바닥인 운영체제와 그것을 다루는 셸을 알아야 합니다. 이번 주 D075의 내용이 이 장면입니다.</p>
+<p><b>운영체제</b>는 CPU·메모리·저장 장치 같은 자원을 관리하고, 사용자와 프로그램이 하드웨어를 편하게 쓰도록 중간에서 돕는 시스템 소프트웨어입니다. 그 핵심이 <b>커널</b>로, 프로세스 스케줄링·메모리 관리·파일 시스템·장치 제어를 맡고 항상 메모리에 상주합니다. <b>셸</b>은 사용자가 친 명령을 해석해 커널에 전달하는 명령어 해석기이며, 리눅스의 기본 셸이 <b>Bash</b>(Bourne Again Shell)입니다. 가르는 질문은 “자원을 직접 나눠 주나(커널), 명령을 알아듣고 넘기나(셸)”입니다.</p>
+<p>운영체제 종류도 이 서버 선택에서 나옵니다. <b>UNIX</b>는 C로 다시 쓰여 이식성이 높고 다중 사용자·다중 작업과 트리 구조 파일 시스템을 갖춘 운영체제이고, <b>Linux</b>는 UNIX와 호환되도록 만든 공개 소스 커널과 그 배포판입니다. <b>Windows</b>는 GUI 중심의 마이크로소프트 운영체제로 선점형 멀티태스킹과 PnP(꽂으면 인식)를 특징으로 듭니다. Windows의 파일 시스템은 FAT와 NTFS가 있고, NTFS는 대용량 파일·접근 권한 설정·압축·장애 복구 기능을 가져 FAT보다 보안과 안정성이 높습니다(“NTFS는 보안에 취약하다”는 선지가 틀린 것). 파도잔 서버는 비용과 스크립트 자동화 때문에 Linux를 고릅니다.</p>
+<p><b>chmod</b>는 파일의 읽기(r)·쓰기(w)·실행(x) 권한을 소유자·그룹·기타 사용자별로 바꾸는 명령입니다. 숫자 모드에서는 r=4, w=2, x=1을 더한 세 자리 숫자를 쓰고, 기호 모드에서는 <code>u+x</code>, <code>g-w</code>처럼 누구에게 무엇을 더하고 빼는지 씁니다. 숫자 모드는 세 자리 전체를 <b>덮어쓰고</b>, 기호 모드의 +·−는 적은 자리만 바꾼다는 점이 다릅니다.</p></div><figure><svg viewBox="0 0 360 196" font-family="sans-serif" role="img" aria-label="권한 문자열 -rwxr-x---를 종류, 소유자 rwx, 그룹 r-x, 기타 ---로 나누고 7, 5, 0으로 바꿈">
+<rect width="360" height="196" rx="12" fill="#f7f7f4"/>
+<text x="16" y="24" font-size="15" font-weight="700" fill="#222">ls -l watch.sh  →  -rwxr-x---</text><rect x="16" y="40" width="40" height="40" rx="6" fill="#ececec" stroke="#555" stroke-width="1.5"/><text x="36.0" y="66" font-size="16" font-weight="700" fill="#555" text-anchor="middle" font-family="monospace" xml:space="preserve">-</text><text x="36.0" y="100" font-size="14" font-weight="700" fill="#555" text-anchor="middle">종류</text><rect x="64" y="40" width="92" height="40" rx="6" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="110.0" y="66" font-size="16" font-weight="700" fill="#2a5db0" text-anchor="middle" font-family="monospace" xml:space="preserve">rwx</text><text x="110.0" y="100" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">소유자 u</text><text x="110.0" y="122" font-size="14" fill="#444" text-anchor="middle">4+2+1 = 7</text><rect x="164" y="40" width="92" height="40" rx="6" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.5"/><text x="210.0" y="66" font-size="16" font-weight="700" fill="#2f7d4a" text-anchor="middle" font-family="monospace" xml:space="preserve">r-x</text><text x="210.0" y="100" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">그룹 g</text><text x="210.0" y="122" font-size="14" fill="#444" text-anchor="middle">4+0+1 = 5</text><rect x="264" y="40" width="80" height="40" rx="6" fill="#fbeae8" stroke="#b03a2e" stroke-width="1.5"/><text x="304.0" y="66" font-size="16" font-weight="700" fill="#b03a2e" text-anchor="middle" font-family="monospace" xml:space="preserve">---</text><text x="304.0" y="100" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">기타 o</text><text x="304.0" y="122" font-size="14" fill="#444" text-anchor="middle">0+0+0 = 0</text><text x="16" y="154" font-size="14" fill="#444">r = 4 · w = 2 · x = 1, 세 자리씩 더하면</text><text x="16" y="180" font-size="16" font-weight="700" fill="#222">chmod 750 watch.sh</text><text x="344" y="180" font-size="14" fill="#444" text-anchor="end">= u=rwx,g=rx,o=</text>
+</svg><figcaption>권한 문자열 해부 — 맨 앞 한 글자는 파일 종류(-는 일반 파일), 그 뒤 세 글자씩 소유자·그룹·기타. 서버에서 chmod 750 뒤 ls -l로 확인한 값입니다.</figcaption></figure></div>
+
+<p><b>환경 변수</b>는 프로세스가 실행될 때 함께 전달되는 이름=값 쌍으로, PATH·HOME·USER처럼 프로그램이 공통으로 참고하는 설정입니다. 셸에서 그냥 <code>이름=값</code>으로 만든 것은 그 셸 안에서만 보이는 <b>셸 변수</b>이고, <code>export</code>를 해야 환경 변수가 되어 자식 프로세스로 복사됩니다. export는 “내 서랍의 메모를 자식에게도 한 장 복사해 줘” 하는 지시입니다. 복사본이라서 자식이 낙서해도 원본은 안전합니다. 목록은 <code>env</code>·<code>printenv</code>(환경 변수), <code>set</code>(셸 변수까지)으로 봅니다.</p>
+<p><b>셸 스크립트</b>는 셸 명령을 순서대로 적어 둔 실행 파일입니다. 첫 줄 <code>#!/bin/bash</code>(셔뱅)는 어느 해석기로 읽을지 알려 주고, <code>$1</code>은 첫 번째 인자, <code>$#</code>은 인자 개수, <code>$?</code>는 바로 앞 명령의 종료 코드(0이면 성공)입니다. 스크립트 파일에도 실행 권한이 있어야 <code>./watch.sh</code>로 돌릴 수 있습니다. 반복문도 셸 스크립트의 재료입니다. <code>while 조건</code>은 조건이 참인 동안, <code>until 조건</code>은 조건이 참(종료 코드 0)이 될 때까지 반복하므로 둘은 서로 반대입니다. 예를 들어 <code>until who | grep wow</code>는 wow 사용자가 접속해 grep이 성공(0)을 돌려줄 때까지 계속 돕니다.</p>
+<div class="box"><b>먼저 예상해 보기</b><code>export</code> 없이 만든 변수를 스크립트(자식 프로세스)가 볼 수 있을까요? 인자 없이 실행하면 <code>$?</code>는 0일까요?</div>
+<div class="steps" data-title="./watch.sh가 돌기까지 — 권한, 변수, 인자, 종료 코드"><div class="step"><pre><code>#!/bin/bash
+echo "등대 모드: $LIGHT_MODE"
+[ -n "$1" ] &amp;&amp; echo "점검 구역: $1"</code></pre><table class="tight"><tr><th>입력한 명령</th><th>화면</th><th>$?</th></tr><tr class="hi"><td>chmod 750 watch.sh</td><td>(출력 없음)</td><td>0</td></tr></table><p class="cap">① 실행 권한(x)이 없으면 <code>Permission denied</code>(종료 코드 126). 소유자에게 rwx, 그룹에 r-x를 줍니다.</p></div><div class="step"><pre><code>#!/bin/bash
+echo "등대 모드: $LIGHT_MODE"
+[ -n "$1" ] &amp;&amp; echo "점검 구역: $1"</code></pre><table class="tight"><tr><th>입력한 명령</th><th>화면</th><th>$?</th></tr><tr class="hi"><td>LIGHT_MODE=storm</td><td>(출력 없음)</td><td>0</td></tr></table><p class="cap">② 지금 셸에만 있는 <b>셸 변수</b>를 만듭니다. 아직 환경 변수가 아니라 자식 프로세스에는 복사되지 않아요.</p></div><div class="step"><pre><code>#!/bin/bash
+echo "등대 모드: $LIGHT_MODE"
+[ -n "$1" ] &amp;&amp; echo "점검 구역: $1"</code></pre><table class="tight"><tr><th>입력한 명령</th><th>화면</th><th>$?</th></tr><tr class="hi"><td>./watch.sh 북쪽</td><td>등대 모드: <br>점검 구역: 북쪽</td><td>0</td></tr></table><p class="cap">③ 스크립트는 새 bash(자식)에서 돕니다. LIGHT_MODE를 물려받지 못해 빈칸, 첫 인자 <code>$1</code>은 북쪽.</p></div><div class="step"><pre><code>#!/bin/bash
+echo "등대 모드: $LIGHT_MODE"
+[ -n "$1" ] &amp;&amp; echo "점검 구역: $1"</code></pre><table class="tight"><tr><th>입력한 명령</th><th>화면</th><th>$?</th></tr><tr class="hi"><td>export LIGHT_MODE</td><td>(출력 없음)</td><td>0</td></tr></table><p class="cap">④ <code>export</code>로 환경 변수 표시를 붙이면, 이후 만들어지는 자식은 이 값의 <b>복사본</b>을 받습니다.</p></div><div class="step"><pre><code>#!/bin/bash
+echo "등대 모드: $LIGHT_MODE"
+[ -n "$1" ] &amp;&amp; echo "점검 구역: $1"</code></pre><table class="tight"><tr><th>입력한 명령</th><th>화면</th><th>$?</th></tr><tr class="hi"><td>./watch.sh 북쪽</td><td>등대 모드: storm<br>점검 구역: 북쪽</td><td>0</td></tr></table><p class="cap">⑤ 이번엔 storm이 보입니다. 자식이 값을 바꿔도 부모 셸의 원본은 그대로예요.</p></div><div class="step"><pre><code>#!/bin/bash
+echo "등대 모드: $LIGHT_MODE"
+[ -n "$1" ] &amp;&amp; echo "점검 구역: $1"</code></pre><table class="tight"><tr><th>입력한 명령</th><th>화면</th><th>$?</th></tr><tr class="hi"><td>./watch.sh</td><td>등대 모드: storm</td><td>1</td></tr></table><p class="cap">⑥ 인자 없이 실행하면 <code>[ -n "" ]</code>이 거짓 → 스크립트의 마지막 명령이 실패라 <code>$?</code>는 1. 종료 코드는 “마지막 명령의 성적표”입니다.</p></div></div>
+<p>직접 해 보려면 <b>새 빈 폴더</b>에서 아래만 쳐 보세요. 파일 하나만 만들고 바꾸므로 다른 파일에는 영향이 없습니다.</p>
+<pre><code>mkdir lh-test &amp;&amp; cd lh-test
+printf '#!/bin/bash\necho "등대 모드: $LIGHT_MODE"\n' &gt; watch.sh
+./watch.sh            # Permission denied (아직 x 없음)
+chmod 750 watch.sh &amp;&amp; ls -l watch.sh    # -rwxr-x---
+LIGHT_MODE=storm; ./watch.sh             # 등대 모드:  (빈칸)
+export LIGHT_MODE;  ./watch.sh           # 등대 모드: storm</code></pre>
+<div class="box"><b>시험에는 이렇게 나와요</b>커널과 셸의 역할을 바꿔 쓴 선지, UNIX 특징 중 틀린 것, <code>-rw-r-----</code> 같은 문자열을 숫자로 바꾸기(640), 기호 모드를 적용한 뒤의 숫자, <code>export</code>와 환경 변수 명령 짝이 반복됩니다. <code>fork</code>(프로세스 복제)·<code>uname</code>(시스템·커널 정보) 같은 명령 용도 짝도 함께 나옵니다.</div>
+<p><b>→ 이 장면의 결과물:</b> watch.sh가 권한을 받고 설정을 물려받아 서버에서 돕니다. 그래서 다음 장면은 돌다가 넘어졌을 때 원인을 찾는 일입니다.</p>
+
+<h2>장면 4 — 예외와 표준 오류로 문제 찾기 (예외 처리 · 표준 입출력 · 라이브러리) <span class="tag">기출 18회</span></h2>
+<div class="point"><b>핵심 한 줄</b>예외 처리는 “넘어져도 정해진 곳으로 착지”하게 하고, 표준 오류는 “결과와 비명을 다른 통로로” 내보냅니다.</div>
+<div class="duo"><div><p>장면 3에서 프로그램이 서버에서 돌기 시작했지만, 어느 날 예비 전구가 떨어지자 기록이 끊겼습니다. 이번 주 D074의 예외 처리와 표준 입출력, D075의 파일 디스크립터가 이 장면의 도구입니다.</p>
+<p><b>예외 처리</b>는 실행 중에 생긴 비정상 상황(0으로 나누기, 없는 파일 열기, 배열 범위 밖 접근)을 프로그램이 멈추지 않고 미리 정한 코드로 처리하게 하는 구조입니다. Java는 <code>try</code>(실행해 볼 코드)·<code>catch</code>(예외 종류별 처리)·<code>finally</code>(예외와 상관없이 마지막에 꼭 할 일)로 나눕니다. 예외가 난 줄 아래의 try 코드는 건너뛴다는 점이 출력 추적의 핵심입니다.</p></div><figure class="mermaid"><img src="../assets/95a57875763c4dcf.png" alt="도식" loading="lazy" style="width:227px"></figure></div>
+
+<div class="box"><b>먼저 예상해 보기</b>예외가 <b>없을 때</b>도 finally가 실행될까요? 예외가 났을 때 lamp.on() 아래의 “완료”는 찍힐까요?</div>
+<div class="steps" data-title="finally는 어느 길로 와도 들른다"><div class="step"><pre><code>try {
+    print("점등 ");
+    lamp.on();      // 전구가 없으면 예외
+    print("완료 ");
+} catch (IllegalStateException e) {
+    print("교체 ");
+} finally {
+    print("기록 ");
+}
+print("끝");</code></pre><table class="tight"><tr><th>경로</th><th>지금 줄</th><th>쌓인 출력</th></tr><tr class="hi"><td>A 정상</td><td>try 안 전부</td><td>점등 완료 </td></tr></table><p class="cap">① 전구가 멀쩡한 날: try 블록이 끝까지 실행됩니다. catch는 건너뜁니다.</p></div><div class="step"><pre><code>try {
+    print("점등 ");
+    lamp.on();      // 전구가 없으면 예외
+    print("완료 ");
+} catch (IllegalStateException e) {
+    print("교체 ");
+} finally {
+    print("기록 ");
+}
+print("끝");</code></pre><table class="tight"><tr><th>경로</th><th>지금 줄</th><th>쌓인 출력</th></tr><tr class="hi"><td>A 정상</td><td>finally</td><td>점등 완료 기록 </td></tr></table><p class="cap">② 예외가 없어도 <b>finally는 실행</b>됩니다. 이어서 try 문 다음 줄로.</p></div><div class="step"><pre><code>try {
+    print("점등 ");
+    lamp.on();      // 전구가 없으면 예외
+    print("완료 ");
+} catch (IllegalStateException e) {
+    print("교체 ");
+} finally {
+    print("기록 ");
+}
+print("끝");</code></pre><table class="tight"><tr><th>경로</th><th>지금 줄</th><th>쌓인 출력</th></tr><tr class="hi"><td>A 정상</td><td>다음 줄</td><td>점등 완료 기록 끝</td></tr></table><p class="cap">③ 정상 경로 끝.</p></div><div class="step"><pre><code>try {
+    print("점등 ");
+    lamp.on();      // 전구가 없으면 예외
+    print("완료 ");
+} catch (IllegalStateException e) {
+    print("교체 ");
+} finally {
+    print("기록 ");
+}
+print("끝");</code></pre><table class="tight"><tr><th>경로</th><th>지금 줄</th><th>쌓인 출력</th></tr><tr class="hi"><td>B 예외</td><td>lamp.on()</td><td>점등 </td></tr></table><p class="cap">④ 전구가 없는 날: lamp.on()에서 예외가 터지면 그 아래 “완료”는 <b>건너뜁니다</b>.</p></div><div class="step"><pre><code>try {
+    print("점등 ");
+    lamp.on();      // 전구가 없으면 예외
+    print("완료 ");
+} catch (IllegalStateException e) {
+    print("교체 ");
+} finally {
+    print("기록 ");
+}
+print("끝");</code></pre><table class="tight"><tr><th>경로</th><th>지금 줄</th><th>쌓인 출력</th></tr><tr class="hi"><td>B 예외</td><td>catch</td><td>점등 교체 </td></tr></table><p class="cap">⑤ 예외 종류가 맞는 catch로 점프해 처리합니다.</p></div><div class="step"><pre><code>try {
+    print("점등 ");
+    lamp.on();      // 전구가 없으면 예외
+    print("완료 ");
+} catch (IllegalStateException e) {
+    print("교체 ");
+} finally {
+    print("기록 ");
+}
+print("끝");</code></pre><table class="tight"><tr><th>경로</th><th>지금 줄</th><th>쌓인 출력</th></tr><tr class="hi"><td>B 예외</td><td>finally → 다음 줄</td><td>점등 교체 기록 끝</td></tr></table><p class="cap">⑥ catch가 끝나도 finally가 먼저, 그다음 try 문 밖. 맞는 catch가 없었다면 finally만 돌고 예외는 바깥으로 던져져 “끝”은 안 찍힙니다.</p></div></div>
+<div class="duo"><div><p><b>표준 입출력</b>은 프로그램이 시작될 때 운영체제가 미리 열어 주는 세 통로입니다. 0번 표준 입력(보통 키보드), 1번 표준 출력(화면), 2번 표준 오류(화면)이고, 이 번호를 파일 디스크립터라 부릅니다. 1번과 2번은 둘 다 기본으로 화면에 나오지만 <b>다른 통로</b>라서, <code>&gt;</code>는 1번만, <code>2&gt;</code>는 2번만 파일로 돌립니다. 하수구가 두 개라고 생각하면 됩니다. 결과 하수구를 파일로 이어도 비명 하수구는 여전히 화면으로 흐릅니다.</p></div><figure><svg viewBox="0 0 360 272" font-family="sans-serif" role="img" aria-label="표준 출력 1번과 표준 오류 2번이 리다이렉션 네 가지에 따라 화면 또는 파일로 가는 모습">
+<rect width="360" height="272" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d076d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><defs><marker id="d076e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker></defs><text x="16" y="24" font-size="14" font-weight="700" fill="#222">명령</text><text x="178" y="24" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">1번(출력)</text><text x="268" y="24" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">2번(오류)</text><rect x="12" y="40" width="336" height="48" rx="6" fill="#ffffff" stroke="#555" stroke-width="1"/><text x="20" y="62" font-size="14" font-weight="700" fill="#222" font-family="monospace" xml:space="preserve">./lamp.sh</text><text x="20" y="80" font-size="14" fill="#444">둘 다 화면</text><rect x="138" y="48" width="80" height="30" rx="4" fill="#ffffff" stroke="#2a5db0" stroke-width="1.5"/><text x="178" y="68" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">화면</text><rect x="228" y="48" width="80" height="30" rx="4" fill="#ffffff" stroke="#b03a2e" stroke-width="1.5"/><text x="268" y="68" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">화면</text><rect x="12" y="96" width="336" height="48" rx="6" fill="#ffffff" stroke="#555" stroke-width="1"/><text x="20" y="118" font-size="14" font-weight="700" fill="#222" font-family="monospace" xml:space="preserve">&gt; a.log</text><text x="20" y="136" font-size="14" fill="#444">오류만 화면</text><rect x="138" y="104" width="80" height="30" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="178" y="124" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">a.log</text><rect x="228" y="104" width="80" height="30" rx="4" fill="#ffffff" stroke="#b03a2e" stroke-width="1.5"/><text x="268" y="124" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">화면</text><rect x="12" y="152" width="336" height="48" rx="6" fill="#ffffff" stroke="#555" stroke-width="1"/><text x="20" y="174" font-size="14" font-weight="700" fill="#222" font-family="monospace" xml:space="preserve">2&gt; e.log</text><text x="20" y="192" font-size="14" fill="#444">정상만 화면</text><rect x="138" y="160" width="80" height="30" rx="4" fill="#ffffff" stroke="#2a5db0" stroke-width="1.5"/><text x="178" y="180" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">화면</text><rect x="228" y="160" width="80" height="30" rx="4" fill="#fbeae8" stroke="#b03a2e" stroke-width="1.5"/><text x="268" y="180" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">e.log</text><rect x="12" y="208" width="336" height="48" rx="6" fill="#ffffff" stroke="#555" stroke-width="1"/><text x="20" y="230" font-size="14" font-weight="700" fill="#222" font-family="monospace" xml:space="preserve">&gt; b.log 2&gt;&amp;1</text><text x="20" y="248" font-size="14" fill="#444">화면 조용</text><rect x="138" y="216" width="80" height="30" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.5"/><text x="178" y="236" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">b.log</text><rect x="228" y="216" width="80" height="30" rx="4" fill="#fbeae8" stroke="#b03a2e" stroke-width="1.5"/><text x="268" y="236" font-size="14" font-weight="700" fill="#b03a2e" text-anchor="middle">b.log</text>
+</svg><figcaption>통로 바꾸기 — lamp.sh는 “점등 완료”를 1번으로, “예비 전구 없음”을 2번으로 냅니다. 색칠된 칸이 파일로 돌린 통로. 네 줄 모두 서버에서 실행해 확인했습니다.</figcaption></figure></div>
+
+<p>예외 메시지를 직접 만들 일은 많지 않습니다. 대부분 <b>라이브러리</b>가 던지고 알려 주기 때문입니다. 라이브러리는 자주 쓰는 기능을 미리 만들어 재사용하게 묶은 코드 모음으로, 도움말·설치 파일·샘플 코드로 구성됩니다. 언어에 기본으로 딸린 표준 라이브러리와 따로 설치하는 외부 라이브러리가 있고, Python에서는 파일 하나가 모듈, 모듈을 모은 폴더가 패키지입니다.</p>
+<div class="trap">finally는 예외가 없어도 실행됩니다. 그리고 <code>&gt; 파일</code>은 표준 출력만 돌립니다. 둘 다 “조건이 맞을 때만”이라고 바꾼 선지가 단골입니다.</div>
+<div class="box"><b>시험에는 이렇게 나와요</b>try-catch-finally 출력 순서, 예외가 난 줄 뒤 코드의 실행 여부, 표준 입력·출력·오류의 번호(0·1·2), 리다이렉션 뒤 화면에 남는 것, 라이브러리 구성 요소를 묻습니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 전구 예외는 catch에서 처리하고, finally로 기록을 남기고, 오류는 2번 통로로 따로 모았습니다. 그래서 다음 절에서 이번 주 헷갈리는 짝을 한 번에 가릅니다.</p>
+
+<h2>헷갈리는 짝 — 가르는 질문 한 줄</h2>
+<div class="point"><b>핵심 한 줄</b>짝 개념은 정의를 둘 다 외우기보다, 둘을 가르는 질문 하나를 기억하는 편이 시험장에서 빠릅니다.</div>
+<p>장면 1~4에서 쓴 개념을 장면별로 한 번 더 꿰면 아래 표와 같습니다. 이번 주가 “만들기 → 확인 → 올리기 → 고치기”라는 한 흐름이었다는 것이 보입니다.</p>
+<table class="tight"><tr><th>장면</th><th>하는 일</th><th>시험 개념</th><th>결과물</th></tr><tr><td>1</td><td>언어 고르기</td><td>절차형·객체지향·스크립트·선언형</td><td>일마다 언어 배정</td></tr><tr><td>2</td><td>코드 손 추적</td><td>포인터·printf·구조체·static·슬라이싱·생성자·오버라이딩</td><td>출력 확인</td></tr><tr><td>3</td><td>서버에서 실행</td><td>커널·셸·chmod·환경 변수·셸 스크립트</td><td>watch.sh 가동</td></tr><tr><td>4</td><td>문제 찾기</td><td>예외 처리·표준 입출력·라이브러리</td><td>오류 분리 기록</td></tr></table>
+<p>이제 짝을 가릅니다. 위 여섯 줄이 이번 주, 아래 여덟 줄은 오늘 40문항에 나오는 1·2과목의 짝입니다. 왼쪽 개념에 “예”가 나오면 왼쪽입니다.</p>
+<table class="tight"><tr><th>헷갈리는 짝</th><th>가르는 질문</th></tr><tr><td>커널 ↔ 셸</td><td>자원(CPU·메모리)을 직접 나눠 주나?</td></tr><tr><td>절차형 ↔ 객체지향</td><td>데이터와 행동을 한 객체로 묶나? (예면 객체지향)</td></tr><tr><td>표준 출력 ↔ 표준 오류</td><td>정상 결과인가? 번호 1인가? (오류는 2)</td></tr><tr><td>오버로딩 ↔ 오버라이딩</td><td>같은 클래스 안에서 매개변수만 다른가? (상속 관계면 오버라이딩)</td></tr><tr><td>셸 변수 ↔ 환경 변수</td><td>export 하지 않아 자식에게 안 보이나?</td></tr><tr><td>chmod 숫자 ↔ 기호</td><td>세 자리를 통째로 덮어쓰나? (+·−로 일부만 바꾸면 기호)</td></tr><tr><td>의존 ↔ 연관</td><td>잠깐 매개변수로 쓰고 마나? (참조를 계속 들고 있으면 연관)</td></tr><tr><td>결합도 ↔ 응집도</td><td>모듈 <b>사이</b>를 재나? (모듈 <b>안</b>이면 응집도)</td></tr><tr><td>생성 ↔ 구조 패턴</td><td>객체를 만드는 방법인가? (클래스·객체를 조립하면 구조)</td></tr><tr><td>스텁 ↔ 드라이버</td><td>호출당하는 하위 모듈 대역인가? (호출하는 상위 대역이면 드라이버)</td></tr><tr><td>알파 ↔ 베타 테스트</td><td>개발자가 옆에서 보는 개발 현장인가?</td></tr><tr><td>DELETE ↔ TRUNCATE ↔ DROP</td><td>조건으로 행만 지우나 / 행 전부 비우나 / 구조까지 없애나?</td></tr><tr><td>슈퍼키 ↔ 후보키 ↔ 대체키</td><td>유일성만인가 / 최소성까지인가 / 기본키로 안 뽑힌 후보인가?</td></tr><tr><td>2NF ↔ 3NF</td><td>기본키 <b>일부</b>에 종속(부분)을 없애나? (키 아닌 속성을 거치는 이행 종속이면 3NF)</td></tr></table>
+<div class="memo">이번 주 한 줄: 고르고(언어) → 따라가고(추적) → 올리고(chmod·export) → 받아 낸다(try·2번 통로).</div>
+
+<h2>실전 전 손 풀기 — 2과목 SQL 두 상자</h2>
+<div class="point"><b>핵심 한 줄</b>2과목 손풀이 문항은 NULL과 조인의 “짝 없는 행”에서 갈립니다. 문항에 들어가기 전에 실제로 돌려 감각을 깨웁니다.</div>
+<p>장면 1~4는 3과목이었지만, 오늘 40문항의 절반은 2과목입니다. 파도잔 관측소의 입항 기록을 표 두 개로 옮겨 두었습니다. 문항과는 다른 데이터이니 마음껏 고쳐서 돌려 보세요.</p>
+<div class="box"><b>직접 실행해 보기</b>상자 안 쿼리를 고친 뒤 실행 버튼을 누르면 브라우저 안의 PostgreSQL이 바로 결과를 보여 줍니다. 오른쪽 아래 📋 예제 표에서 두 표 전체를 볼 수 있습니다.</div>
+<script type="text/plain" class="sql-seed" data-db="d076">CREATE TABLE 항구(항구 text PRIMARY KEY, 지역 text);
+INSERT INTO 항구 VALUES ('파도잔','동해'),('솔섬','남해'),('갈매기','서해'),('은빛','동해');
+CREATE TABLE 항구입항(선박 text, 항구 text, 톤수 int);
+INSERT INTO 항구입항 VALUES ('등불호','파도잔',120),('바람호','파도잔',NULL),('노을호','파도잔',50),('물새호','솔섬',300),('청어호','솔섬',80);</script>
+<p><b>COUNT(열)과 COUNT(*)</b> — COUNT(*)는 행 자체를 세고, COUNT(열)은 그 열이 NULL이 아닌 행만 셉니다. 톤수를 적지 못한 배가 있는 항구에서 두 숫자가 갈라집니다.</p>
+<div class="sql-run" data-db="d076" data-note="톤수가 NULL인 배가 있는 항구는 어디일까요? 그 항구에서 두 COUNT는 같을까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="5" spellcheck="false">SELECT 항구, COUNT(톤수) AS 톤수_기록, COUNT(*) AS 입항
+FROM 항구입항
+GROUP BY 항구
+ORDER BY 항구;</textarea></div>
+<p><b>LEFT JOIN으로 짝 없는 행 찾기</b> — 왼쪽 표의 모든 행을 남기고 오른쪽 짝이 없으면 NULL로 채우는 것이 LEFT OUTER JOIN입니다. 그래서 오른쪽 열이 NULL인 행만 고르면 “한 번도 입항 기록이 없는 항구”가 나옵니다.</p>
+<div class="sql-run" data-db="d076" data-note="입항 기록이 한 번도 없는 항구는 몇 개일까요? WHERE를 지우면 행이 몇 개로 늘어날까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="5" spellcheck="false">SELECT h.항구, h.지역
+FROM 항구 h LEFT JOIN 항구입항 i ON h.항구 = i.항구
+WHERE i.선박 IS NULL
+ORDER BY h.항구;</textarea></div>
+
+<h2>실전 45문항 — 풀이 안내와 점수 기록</h2>
+<div class="point"><b>핵심 한 줄</b>점수는 성적표가 아니라 지도입니다. 어느 주요항목이 얕은지 알아야 다음 주에 그쪽으로 준설선을 보냅니다.</div>
+<p>앞 절까지가 이번 주 정리였다면, 여기부터는 1·2과목 전 범위를 재는 시간입니다. 1~20번은 1과목(소프트웨어 개발), 21~40번은 2과목(데이터베이스 구축), 41~45번은 이번 주 3과목 범위입니다. 문항마다 앞에 주요항목 번호(A1~A9, B1~B5, C2·C3)를 붙여 두었으니 채점 뒤 아래 표에 맞힌 수를 적어 보세요.</p>
+<div class="box"><b>풀이 순서</b>① 타이머를 켜고 1~20번을 25분 안에 푼다(모르면 표시하고 넘긴다).<br>② 21~40번을 25분 안에 푼다. SQL·관계대수는 손으로 표를 그린다.<br>③ 41~45번을 10분 안에 푼다. 코드는 변수 표를 그린다.<br>④ 표시한 문항을 남은 시간에 다시 본다.<br>⑤ 답장을 보내고, 채점이 붙으면 아래 표를 채운다.</div>
+<table class="tight"><tr><th>주요항목</th><th>문항 번호</th><th>맞힌 수</th></tr><tr><td>A1 요구사항 확인</td><td>1~4</td><td>__ / 4</td></tr><tr><td>A2 화면 설계</td><td>5</td><td>__ / 1</td></tr><tr><td>A3 애플리케이션 설계</td><td>6~10</td><td>__ / 5</td></tr><tr><td>A4 인터페이스 설계</td><td>11</td><td>__ / 1</td></tr><tr><td>A5 개발 방법론·비용</td><td>12~14</td><td>__ / 3</td></tr><tr><td>A6 형상 관리</td><td>15</td><td>__ / 1</td></tr><tr><td>A7 품질·패키징</td><td>16</td><td>__ / 1</td></tr><tr><td>A8 테스트·알고리즘</td><td>17~19</td><td>__ / 3</td></tr><tr><td>A9 인터페이스 구현</td><td>20</td><td>__ / 1</td></tr><tr><td>1과목 합계</td><td>1~20</td><td>__ / 20</td></tr><tr><td>B3 논리 DB 설계</td><td>21~28</td><td>__ / 8</td></tr><tr><td>B2 SQL 응용</td><td>29~36</td><td>__ / 8</td></tr><tr><td>B4 물리 DB·트랜잭션</td><td>37~39</td><td>__ / 3</td></tr><tr><td>B5 데이터 전환</td><td>40</td><td>__ / 1</td></tr><tr><td>2과목 합계</td><td>21~40</td><td>__ / 20</td></tr><tr><td>C2·C3 이번 주</td><td>41~45</td><td>__ / 5</td></tr></table>
+<div class="box"><b>약점 판정 규칙</b>주요항목 정답률이 60% 미만이면(예: A3 5문항 중 2개 이하, B3 8문항 중 4개 이하) 다음 주 약점 재학습 대상입니다. 과목 합계가 14 미만이면 그 과목의 틀린 주요항목부터 리뉴얼 페이지(R##)나 해당 D 카드를 다시 봅니다. 문항이 1개뿐인 항목은 틀렸을 때 그 개념만 다시 봅니다.</div>
+<p>그럼 시작합니다. 마지막 다섯 문항은 오늘 본문에서 꿴 이번 주 범위라, 본문을 다시 보지 않고 푸는 것이 연습이 됩니다.</p>
+
+<h2>확인 문제 (45문항)</h2>
+<p>정답과 해설은 답장을 받은 뒤 붙입니다. 문항 앞 대괄호는 주요항목 번호입니다.</p>
+<ol class="quiz">
+<li>[A1] 배달 앱의 <code>주문</code> 클래스 메서드가 <code>쿠폰계산기</code> 객체를 매개변수로 잠깐 받아 쓴다. <code>쿠폰계산기</code>의 명세가 바뀌면 <code>주문</code>의 그 메서드가 영향을 받는다. 두 클래스 사이의 UML 관계와 표기로 가장 알맞은 것은?<label class="opt"><input type="radio" name="D076-q1" value="1">① 연관(Association) — 실선</label><label class="opt"><input type="radio" name="D076-q1" value="2">② 실체화(Realization) — 속이 빈 삼각형이 달린 점선</label><label class="opt"><input type="radio" name="D076-q1" value="3">③ 의존(Dependency) — 점선 화살표</label><label class="opt"><input type="radio" name="D076-q1" value="4">④ 일반화(Generalization) — 속이 빈 삼각형이 달린 실선</label></li>
+<li>[A1] UML의 행위(동적) 다이어그램에 해당하지 <b>않는</b> 것은?<label class="opt"><input type="radio" name="D076-q2" value="1">① 배치(Deployment) 다이어그램</label><label class="opt"><input type="radio" name="D076-q2" value="2">② 상태(State Machine) 다이어그램</label><label class="opt"><input type="radio" name="D076-q2" value="3">③ 활동(Activity) 다이어그램</label><label class="opt"><input type="radio" name="D076-q2" value="4">④ 커뮤니케이션(Communication) 다이어그램</label></li>
+<li>[A1] 스크럼에서 스프린트 계획 회의 때 개발팀이 “이번 스프린트에 끝내겠다”고 정한 항목과 그 작업을 모아 둔 목록은?<label class="opt"><input type="radio" name="D076-q3" value="1">① 프로덕트 백로그</label><label class="opt"><input type="radio" name="D076-q3" value="2">② 번다운 차트</label><label class="opt"><input type="radio" name="D076-q3" value="3">③ 스프린트 회고</label><label class="opt"><input type="radio" name="D076-q3" value="4">④ 스프린트 백로그</label></li>
+<li>[A1] 자료 흐름도(DFD)의 기호와 의미를 짝지은 것 중 <b>틀린</b> 것은?<label class="opt"><input type="radio" name="D076-q4" value="1">① 프로세스 — 원</label><label class="opt"><input type="radio" name="D076-q4" value="2">② 자료 흐름 — 마름모</label><label class="opt"><input type="radio" name="D076-q4" value="3">③ 자료 저장소 — 평행한 두 줄</label><label class="opt"><input type="radio" name="D076-q4" value="4">④ 단말(외부 엔티티) — 사각형</label></li>
+<li>[A2] 키보드·마우스 대신 터치, 음성, 몸짓처럼 사람이 평소 쓰는 자연스러운 동작으로 기기를 조작하게 하는 사용자 인터페이스 유형은?<label class="opt"><input type="radio" name="D076-q5" value="1">① CLI(Command Line Interface)</label><label class="opt"><input type="radio" name="D076-q5" value="2">② GUI(Graphical User Interface)</label><label class="opt"><input type="radio" name="D076-q5" value="3">③ NUI(Natural User Interface)</label><label class="opt"><input type="radio" name="D076-q5" value="4">④ OUI(Organic User Interface)</label></li>
+<li>[A3] 모듈 결합도를 <b>약한 것에서 강한 것</b> 순서로 바르게 나열한 것은?<label class="opt"><input type="radio" name="D076-q6" value="1">① 자료 → 스탬프 → 제어 → 공통</label><label class="opt"><input type="radio" name="D076-q6" value="2">② 스탬프 → 자료 → 제어 → 공통</label><label class="opt"><input type="radio" name="D076-q6" value="3">③ 자료 → 제어 → 스탬프 → 공통</label><label class="opt"><input type="radio" name="D076-q6" value="4">④ 자료 → 스탬프 → 공통 → 제어</label></li>
+<li>[A3] 한 모듈 안에서 앞 처리의 출력이 다음 처리의 입력이 되도록 처리 요소들이 순서대로 이어져 있다. 이 모듈의 응집도는?<label class="opt"><input type="radio" name="D076-q7" value="1">① 기능적 응집도</label><label class="opt"><input type="radio" name="D076-q7" value="2">② 순차적 응집도</label><label class="opt"><input type="radio" name="D076-q7" value="3">③ 통신적(교환적) 응집도</label><label class="opt"><input type="radio" name="D076-q7" value="4">④ 절차적 응집도</label></li>
+<li>[A3] GoF 디자인 패턴 중 <b>생성 패턴이 아닌</b> 것은?<label class="opt"><input type="radio" name="D076-q8" value="1">① 싱글톤(Singleton)</label><label class="opt"><input type="radio" name="D076-q8" value="2">② 빌더(Builder)</label><label class="opt"><input type="radio" name="D076-q8" value="3">③ 프로토타입(Prototype)</label><label class="opt"><input type="radio" name="D076-q8" value="4">④ 어댑터(Adapter)</label></li>
+<li>[A3] 결제 수단(카드·쿠폰·포인트)별 할인 계산 방식을 각각 별도 클래스로 캡슐화해 두고, 실행 중에 골라 바꿔 끼울 수 있게 하는 GoF 행위 패턴은?<label class="opt"><input type="radio" name="D076-q9" value="1">① 스트래티지(Strategy)</label><label class="opt"><input type="radio" name="D076-q9" value="2">② 상태(State)</label><label class="opt"><input type="radio" name="D076-q9" value="3">③ 커맨드(Command)</label><label class="opt"><input type="radio" name="D076-q9" value="4">④ 퍼사드(Facade)</label></li>
+<li>[A3] 모듈 호출 관계가 다음과 같다. 모듈 A, B, C가 모듈 M을 호출하고, M은 D와 E를 호출하며, D는 다시 F를 호출한다. 모듈 M의 fan-in과 fan-out은?<label class="opt"><input type="radio" name="D076-q10" value="1">① fan-in 2, fan-out 3</label><label class="opt"><input type="radio" name="D076-q10" value="2">② fan-in 3, fan-out 3</label><label class="opt"><input type="radio" name="D076-q10" value="3">③ fan-in 3, fan-out 2</label><label class="opt"><input type="radio" name="D076-q10" value="4">④ fan-in 1, fan-out 2</label></li>
+<li>[A4] 기업 내 여러 시스템을 연동하는 EAI 구축 유형 중, 가운데 허브가 모든 시스템의 메시지를 받아 변환·전달한다. 관리는 쉽지만 허브가 단일 장애점이 될 수 있는 방식은?<label class="opt"><input type="radio" name="D076-q11" value="1">① 포인트 투 포인트(Point-to-Point)</label><label class="opt"><input type="radio" name="D076-q11" value="2">② 허브 앤 스포크(Hub &amp; Spoke)</label><label class="opt"><input type="radio" name="D076-q11" value="3">③ 메시지 버스(Message Bus)</label><label class="opt"><input type="radio" name="D076-q11" value="4">④ 하이브리드(Hybrid)</label></li>
+<li>[A5] 프로젝트를 여러 번 반복하며 매 반복마다 목표 설정, 위험 분석, 개발과 검증, 고객 평가를 거치는 소프트웨어 생명주기 모델로, 대규모·고위험 프로젝트에 어울리는 것은?<label class="opt"><input type="radio" name="D076-q12" value="1">① 폭포수 모델</label><label class="opt"><input type="radio" name="D076-q12" value="2">② 프로토타입 모델</label><label class="opt"><input type="radio" name="D076-q12" value="3">③ V 모델</label><label class="opt"><input type="radio" name="D076-q12" value="4">④ 나선형 모델</label></li>
+<li>[A5] 럼바우(Rumbaugh) 객체지향 분석에서 데이터 흐름도(DFD)로 표현하는 모델은?<label class="opt"><input type="radio" name="D076-q13" value="1">① 기능 모델링</label><label class="opt"><input type="radio" name="D076-q13" value="2">② 객체 모델링</label><label class="opt"><input type="radio" name="D076-q13" value="3">③ 동적 모델링</label><label class="opt"><input type="radio" name="D076-q13" value="4">④ 정적 모델링</label></li>
+<li>[A5] 프로그램 예상 규모가 24,000라인이고 개발자 1인당 월평균 400라인을 생산한다. 개발자 6명이 투입될 때 LOC 기법으로 산정한 개발 기간(개월)은?<label class="opt"><input type="radio" name="D076-q14" value="1">① 6개월</label><label class="opt"><input type="radio" name="D076-q14" value="2">② 10개월</label><label class="opt"><input type="radio" name="D076-q14" value="3">③ 40개월</label><label class="opt"><input type="radio" name="D076-q14" value="4">④ 60개월</label></li>
+<li>[A6] 형상 관리 활동 중 베이스라인이 요구대로 만들어졌는지, 승인된 변경만 정확히 반영되었는지 검토·확인하는 활동은?<label class="opt"><input type="radio" name="D076-q15" value="1">① 형상 식별</label><label class="opt"><input type="radio" name="D076-q15" value="2">② 형상 통제(변경 관리)</label><label class="opt"><input type="radio" name="D076-q15" value="3">③ 형상 감사</label><label class="opt"><input type="radio" name="D076-q15" value="4">④ 형상 상태 보고</label></li>
+<li>[A7] ISO/IEC 9126의 품질 특성에 <b>속하지 않는</b> 것은?<label class="opt"><input type="radio" name="D076-q16" value="1">① 신뢰성</label><label class="opt"><input type="radio" name="D076-q16" value="2">② 이식성</label><label class="opt"><input type="radio" name="D076-q16" value="3">③ 유지보수성</label><label class="opt"><input type="radio" name="D076-q16" value="4">④ 경제성</label></li>
+<li>[A8] 배열 [5, 2, 4, 1, 3]을 앞에서부터 인접한 두 값을 비교·교환하는 오름차순 버블 정렬로 정렬할 때, <b>2회전</b>을 마친 배열은?<label class="opt"><input type="radio" name="D076-q17" value="1">① [2, 4, 1, 3, 5]</label><label class="opt"><input type="radio" name="D076-q17" value="2">② [2, 1, 3, 4, 5]</label><label class="opt"><input type="radio" name="D076-q17" value="3">③ [2, 4, 5, 1, 3]</label><label class="opt"><input type="radio" name="D076-q17" value="4">④ [1, 2, 4, 5, 3]</label></li>
+<li>[A8] 하향식 통합 테스트 중이다. 최상위 모듈은 완성돼 있지만 그 아래에서 호출할 모듈들이 아직 개발되지 않았다. 이 빈자리를 채워 호출에 간단히 응답해 주는 임시 모듈은?<label class="opt"><input type="radio" name="D076-q18" value="1">① 스텁(Stub)</label><label class="opt"><input type="radio" name="D076-q18" value="2">② 드라이버(Driver)</label><label class="opt"><input type="radio" name="D076-q18" value="3">③ 오라클(Oracle)</label><label class="opt"><input type="radio" name="D076-q18" value="4">④ 래퍼(Wrapper)</label></li>
+<li>[A8] 인수 테스트 중 개발 조직 안(개발 현장)에서 선정된 사용자가 사용하고, 개발자가 옆에서 오류와 사용 모습을 기록하는 방식은?<label class="opt"><input type="radio" name="D076-q19" value="1">① 베타 테스트</label><label class="opt"><input type="radio" name="D076-q19" value="2">② 회귀 테스트</label><label class="opt"><input type="radio" name="D076-q19" value="3">③ 스모크 테스트</label><label class="opt"><input type="radio" name="D076-q19" value="4">④ 알파 테스트</label></li>
+<li>[A9] SQL 삽입(SQL Injection) 공격을 막기 위한 구현으로 가장 알맞은 것은?<label class="opt"><input type="radio" name="D076-q20" value="1">① 입력값을 문자열로 이어 붙여 쿼리를 만든다</label><label class="opt"><input type="radio" name="D076-q20" value="2">② 오류가 나면 실행한 쿼리 전문을 화면에 출력한다</label><label class="opt"><input type="radio" name="D076-q20" value="3">③ 사용자 입력을 바인드 변수로 넘기는 준비된 구문(Prepared Statement)을 사용한다</label><label class="opt"><input type="radio" name="D076-q20" value="4">④ 애플리케이션 계정에 DBA 권한을 주어 쿼리 실패를 줄인다</label></li>
+<li>[B3] 속성이 6개, 튜플이 15개인 릴레이션에서 튜플 3개를 삭제하고 속성 1개를 추가했다. 이 릴레이션의 차수(degree)와 카디널리티(cardinality)는?<label class="opt"><input type="radio" name="D076-q21" value="1">① 차수 12, 카디널리티 7</label><label class="opt"><input type="radio" name="D076-q21" value="2">② 차수 7, 카디널리티 12</label><label class="opt"><input type="radio" name="D076-q21" value="3">③ 차수 7, 카디널리티 18</label><label class="opt"><input type="radio" name="D076-q21" value="4">④ 차수 5, 카디널리티 12</label></li>
+<li>[B3] E-R 다이어그램에서 하나의 개체가 여러 값을 가질 수 있는 <b>다중값 속성</b>을 나타내는 기호는?<label class="opt"><input type="radio" name="D076-q22" value="1">① 밑줄 친 타원</label><label class="opt"><input type="radio" name="D076-q22" value="2">② 점선 타원</label><label class="opt"><input type="radio" name="D076-q22" value="3">③ 이중 사각형</label><label class="opt"><input type="radio" name="D076-q22" value="4">④ 이중 타원</label></li>
+<li>[B3] 릴레이션의 후보키 가운데 기본키로 선택되지 않고 남은 키를 가리키는 용어는?<label class="opt"><input type="radio" name="D076-q23" value="1">① 대체키(Alternate Key)</label><label class="opt"><input type="radio" name="D076-q23" value="2">② 슈퍼키(Super Key)</label><label class="opt"><input type="radio" name="D076-q23" value="3">③ 외래키(Foreign Key)</label><label class="opt"><input type="radio" name="D076-q23" value="4">④ 복합키(Composite Key)</label></li>
+<li>[B3] 주문 테이블의 <code>고객번호</code>는 고객 테이블의 기본키를 참조하는 외래키다. 고객 테이블에 없는 고객번호 9999로 주문 행을 INSERT하려 할 때 위반되는 무결성은?<label class="opt"><input type="radio" name="D076-q24" value="1">① 개체 무결성</label><label class="opt"><input type="radio" name="D076-q24" value="2">② 도메인 무결성</label><label class="opt"><input type="radio" name="D076-q24" value="3">③ 참조 무결성</label><label class="opt"><input type="radio" name="D076-q24" value="4">④ 사용자 정의 무결성</label></li>
+<li>[B3] 주문(주문번호, 고객번호, 고객이름, 상품코드)의 기본키는 주문번호이고, 주문번호 → 고객번호, 고객번호 → 고객이름이다. 고객이름이 주문번호에 <b>이행적으로</b> 종속된 상태를 제거해 도달하는 정규형은?<label class="opt"><input type="radio" name="D076-q25" value="1">① 제1정규형</label><label class="opt"><input type="radio" name="D076-q25" value="2">② 제3정규형</label><label class="opt"><input type="radio" name="D076-q25" value="3">③ 제2정규형</label><label class="opt"><input type="radio" name="D076-q25" value="4">④ 보이스-코드 정규형(BCNF)</label></li>
+<li>[B3] 수강(학번, 과목, 담당교수) 릴레이션에서 마지막 수강생 한 명의 행을 삭제했더니 “그 과목의 담당교수가 누구인지” 정보까지 함께 사라졌다. 이 현상은?<label class="opt"><input type="radio" name="D076-q26" value="1">① 삽입 이상</label><label class="opt"><input type="radio" name="D076-q26" value="2">② 갱신 이상</label><label class="opt"><input type="radio" name="D076-q26" value="3">③ 참조 이상</label><label class="opt"><input type="radio" name="D076-q26" value="4">④ 삭제 이상</label></li>
+<li>[B3] 디스크의 파일 구조나 인덱스 배치를 바꿔도 개념 스키마와 응용 프로그램을 고치지 않아도 되는 성질은?<label class="opt"><input type="radio" name="D076-q27" value="1">① 물리적 데이터 독립성</label><label class="opt"><input type="radio" name="D076-q27" value="2">② 논리적 데이터 독립성</label><label class="opt"><input type="radio" name="D076-q27" value="3">③ 위치 투명성</label><label class="opt"><input type="radio" name="D076-q27" value="4">④ 병행 투명성</label></li>
+<li>[B3] 학생(학번, 이름, 학과) 릴레이션에서 학과가 ‘컴공’인 학생의 <b>이름만</b> 구하는 관계대수식은? (σ = 셀렉트, π = 프로젝트)<label class="opt"><input type="radio" name="D076-q28" value="1">① σ이름(π학과='컴공'(학생))</label><label class="opt"><input type="radio" name="D076-q28" value="2">② σ학과='컴공'(π이름(학생))</label><label class="opt"><input type="radio" name="D076-q28" value="3">③ π이름(σ학과='컴공'(학생))</label><label class="opt"><input type="radio" name="D076-q28" value="4">④ π학과='컴공'(σ이름(학생))</label></li>
+<li>[B2] 상품 테이블이 아래와 같을 때 다음 SQL의 결과는? (<code>가격</code>이 비어 있는 칸은 NULL)<pre><code>SELECT 분류, COUNT(가격) AS 수 FROM 상품 GROUP BY 분류 ORDER BY 분류;</code></pre><table class="tight"><tr><th>번호</th><th>이름</th><th>분류</th><th>가격</th></tr><tr><td>1</td><td>펜</td><td>문구</td><td>1200</td></tr><tr><td>2</td><td>노트</td><td>문구</td><td>3000</td></tr><tr><td>3</td><td>자</td><td>문구</td><td>NULL</td></tr><tr><td>4</td><td>머그</td><td>주방</td><td>8000</td></tr><tr><td>5</td><td>접시</td><td>주방</td><td>NULL</td></tr></table><label class="opt"><input type="radio" name="D076-q29" value="1">① 문구 3 / 주방 2</label><label class="opt"><input type="radio" name="D076-q29" value="2">② 문구 2 / 주방 2</label><label class="opt"><input type="radio" name="D076-q29" value="3">③ 문구 3 / 주방 1</label><label class="opt"><input type="radio" name="D076-q29" value="4">④ 문구 2 / 주방 1</label></li>
+<li>[B2] 위 <code>상품</code> 테이블(5행)에서 다음 SQL을 실행한 뒤 <code>SELECT COUNT(*) FROM 상품</code>의 결과는?<pre><code>DELETE FROM 상품 WHERE 가격 &lt; 5000;</code></pre><label class="opt"><input type="radio" name="D076-q30" value="1">① 1</label><label class="opt"><input type="radio" name="D076-q30" value="2">② 3</label><label class="opt"><input type="radio" name="D076-q30" value="3">③ 2</label><label class="opt"><input type="radio" name="D076-q30" value="4">④ 5</label></li>
+<li>[B2] 테이블의 정의(구조)와 저장된 데이터를 <b>모두 없애는</b> SQL 명령은?<label class="opt"><input type="radio" name="D076-q31" value="1">① DROP TABLE</label><label class="opt"><input type="radio" name="D076-q31" value="2">② DELETE FROM</label><label class="opt"><input type="radio" name="D076-q31" value="3">③ TRUNCATE TABLE</label><label class="opt"><input type="radio" name="D076-q31" value="4">④ ALTER TABLE</label></li>
+<li>[B2] 쇼핑몰 DB에서 고객 테이블의 연락처 열을 숨기고 나머지 열만 보여 주려고 <code>CREATE VIEW 고객공개 AS SELECT …</code>로 뷰를 만들었다. 뷰에 대한 설명으로 <b>틀린</b> 것은?<label class="opt"><input type="radio" name="D076-q32" value="1">① 사용자별로 필요한 열만 보여 줘 보안에 활용할 수 있다</label><label class="opt"><input type="radio" name="D076-q32" value="2">② 복잡한 조인 질의를 이름 하나로 단순화할 수 있다</label><label class="opt"><input type="radio" name="D076-q32" value="3">③ 뷰를 DROP VIEW로 삭제하면 원본 테이블의 데이터도 함께 삭제된다</label><label class="opt"><input type="radio" name="D076-q32" value="4">④ 일반 뷰는 질의 정의만 저장하는 가상 테이블이다</label></li>
+<li>[B2] 계좌 이체 중 출금은 성공했는데 입금에서 오류가 났다. 출금까지 모두 취소해 “전부 처리되거나 전부 취소”되게 하는 트랜잭션의 성질은?<label class="opt"><input type="radio" name="D076-q33" value="1">① 일관성</label><label class="opt"><input type="radio" name="D076-q33" value="2">② 격리성</label><label class="opt"><input type="radio" name="D076-q33" value="3">③ 영속성</label><label class="opt"><input type="radio" name="D076-q33" value="4">④ 원자성</label></li>
+<li>[B2] 다음 중 TCL(트랜잭션 제어어) 명령이 <b>아닌</b> 것은?<label class="opt"><input type="radio" name="D076-q34" value="1">① COMMIT</label><label class="opt"><input type="radio" name="D076-q34" value="2">② REVOKE</label><label class="opt"><input type="radio" name="D076-q34" value="3">③ ROLLBACK</label><label class="opt"><input type="radio" name="D076-q34" value="4">④ SAVEPOINT</label></li>
+<li>[B2] 부서 테이블(부서번호 10·20·30)과 사원 테이블(사번 1·2는 10, 사번 3은 20, 사번 4는 부서번호가 NULL)이 있다. 다음 SQL의 결과는?<pre><code>SELECT COUNT(*) FROM 부서 d LEFT OUTER JOIN 사원 e ON d.부서번호 = e.부서번호;</code></pre><label class="opt"><input type="radio" name="D076-q35" value="1">① 3</label><label class="opt"><input type="radio" name="D076-q35" value="2">② 5</label><label class="opt"><input type="radio" name="D076-q35" value="3">③ 4</label><label class="opt"><input type="radio" name="D076-q35" value="4">④ 12</label></li>
+<li>[B2] 직원 테이블이 (가, 부서 10, 급여 200), (나, 10, 400), (다, 20, 250), (라, 20, 260), (마, 30, 500)일 때 다음 SQL의 결과는?<pre><code>SELECT 이름 FROM 직원 WHERE 급여 &gt; (SELECT AVG(급여) FROM 직원) ORDER BY 이름;</code></pre><label class="opt"><input type="radio" name="D076-q36" value="1">① 나, 마</label><label class="opt"><input type="radio" name="D076-q36" value="2">② 가, 다, 라</label><label class="opt"><input type="radio" name="D076-q36" value="3">③ 마</label><label class="opt"><input type="radio" name="D076-q36" value="4">④ 나</label></li>
+<li>[B4] 2단계 로킹 규약(2PL)에 대한 설명으로 옳은 것은?<label class="opt"><input type="radio" name="D076-q37" value="1">① 확장 단계에서 락을 해제할 수 있다</label><label class="opt"><input type="radio" name="D076-q37" value="2">② 축소 단계에서도 새 락을 얻을 수 있다</label><label class="opt"><input type="radio" name="D076-q37" value="3">③ 교착상태가 절대 발생하지 않는다</label><label class="opt"><input type="radio" name="D076-q37" value="4">④ 첫 번째 락을 해제한 뒤에는 새 락을 요청할 수 없다</label></li>
+<li>[B4] 즉시 갱신(immediate update) 로그 기반 회복에서 장애 직전에 체크포인트가 있었다. T1은 체크포인트 이전에 커밋, T2는 체크포인트 이후 장애 전에 커밋, T3은 장애 시점까지 커밋하지 못했다. 복구 시 처리로 알맞은 것은?<label class="opt"><input type="radio" name="D076-q38" value="1">① T1 REDO, T2 REDO, T3 UNDO</label><label class="opt"><input type="radio" name="D076-q38" value="2">② T1 처리 없음, T2 REDO, T3 UNDO</label><label class="opt"><input type="radio" name="D076-q38" value="3">③ T1 처리 없음, T2 UNDO, T3 REDO</label><label class="opt"><input type="radio" name="D076-q38" value="4">④ T1 UNDO, T2 REDO, T3 처리 없음</label></li>
+<li>[B4] 주문 조회가 느려 <code>주문</code> 테이블에 인덱스를 추가하려 한다. 인덱스에 대한 설명으로 <b>옳지 않은</b> 것은?<label class="opt"><input type="radio" name="D076-q39" value="1">① 조회 속도를 높일 수 있다</label><label class="opt"><input type="radio" name="D076-q39" value="2">② 행을 삽입·수정·삭제할 때 인덱스도 함께 갱신되어 쓰기 비용이 늘 수 있다</label><label class="opt"><input type="radio" name="D076-q39" value="3">③ 값의 종류가 두세 가지뿐인 열(예: 성별)에도 인덱스를 만들면 가장 큰 효과를 본다</label><label class="opt"><input type="radio" name="D076-q39" value="4">④ 기본키를 선언하면 대부분의 DBMS가 그 열에 고유 인덱스를 자동으로 만든다</label></li>
+<li>[B5] 데이터 전환(이행) 절차 중 원천 데이터를 목적 시스템의 형식·코드 체계에 맞게 고치고 오류 데이터를 정제하는 단계는?<label class="opt"><input type="radio" name="D076-q40" value="1">① 변환·정제</label><label class="opt"><input type="radio" name="D076-q40" value="2">② 추출</label><label class="opt"><input type="radio" name="D076-q40" value="3">③ 적재</label><label class="opt"><input type="radio" name="D076-q40" value="4">④ 검증</label></li>
+<li>[C2] 정수 배열을 포인터로 훑으며 부호를 번갈아 붙여 더하는 다음 C 코드의 출력은?<pre><code>#include &lt;stdio.h&gt;
+int main(void) {
+    int a[] = {3, 8, 1, 6};
+    int *p = a;
+    int s = 0;
+    for (int i = 0; i &lt; 4; i++)
+        s += *(p + i) * (i % 2 == 0 ? 1 : -1);
+    printf("%d %d\n", s, *(p + 2));
+    return 0;
+}</code></pre><label class="opt"><input type="radio" name="D076-q41" value="1">① 18 1</label><label class="opt"><input type="radio" name="D076-q41" value="2">② -10 1</label><label class="opt"><input type="radio" name="D076-q41" value="3">③ -10 8</label><label class="opt"><input type="radio" name="D076-q41" value="4">④ 10 6</label></li>
+<li>[C2] 리스트를 슬라이싱하는 다음 Python 코드의 출력은?<pre><code>data = [4, 7, 1, 9, 3, 6]
+x = data[1:5:2]
+y = data[::-2]
+print(x, y[0] + len(x))</code></pre><label class="opt"><input type="radio" name="D076-q42" value="1">① [7, 9, 6] 9</label><label class="opt"><input type="radio" name="D076-q42" value="2">② [7, 9] 6</label><label class="opt"><input type="radio" name="D076-q42" value="3">③ [7, 1, 3] 8</label><label class="opt"><input type="radio" name="D076-q42" value="4">④ [7, 9] 8</label></li>
+<li>[C2] 부모 타입 변수로 자식 객체를 만드는 다음 Java 코드의 출력은?<pre><code>class Base {
+    Base() { System.out.print("A"); }
+    void show() { System.out.print("B"); }
+}
+class Child extends Base {
+    Child() { System.out.print("C"); }
+    void show() { System.out.print("D"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Base o = new Child();
+        o.show();
+    }
+}</code></pre><label class="opt"><input type="radio" name="D076-q43" value="1">① ACD</label><label class="opt"><input type="radio" name="D076-q43" value="2">② CAD</label><label class="opt"><input type="radio" name="D076-q43" value="3">③ ACB</label><label class="opt"><input type="radio" name="D076-q43" value="4">④ ABD</label></li>
+<li>[C2] 0으로 나누는 문장이 들어 있는 다음 Java 코드의 출력은?<pre><code>public static void main(String[] args) {
+    try {
+        System.out.print("1");
+        int r = 10 / 0;
+        System.out.print("2");
+    } catch (ArithmeticException e) {
+        System.out.print("3");
+    } finally {
+        System.out.print("4");
+    }
+    System.out.print("5");
+}</code></pre><label class="opt"><input type="radio" name="D076-q44" value="1">① 12345</label><label class="opt"><input type="radio" name="D076-q44" value="2">② 135</label><label class="opt"><input type="radio" name="D076-q44" value="3">③ 1345</label><label class="opt"><input type="radio" name="D076-q44" value="4">④ 1234</label></li>
+<li>[C3] <code>backup.sh</code>는 정상 메시지 <code>done</code>을 표준 출력으로, 오류 메시지 <code>disk full</code>을 표준 오류로 출력한다. 다음 명령을 실행했을 때 터미널 화면에 보이는 것은?<pre><code>./backup.sh &gt; ok.log</code></pre><label class="opt"><input type="radio" name="D076-q45" value="1">① 아무것도 보이지 않는다</label><label class="opt"><input type="radio" name="D076-q45" value="2">② <code>disk full</code>만 보인다</label><label class="opt"><input type="radio" name="D076-q45" value="3">③ <code>done</code>만 보인다</label><label class="opt"><input type="radio" name="D076-q45" value="4">④ <code>done</code>과 <code>disk full</code>이 모두 보인다</label></li>
+</ol><div class="answer-bar" data-id="D076" data-n="45"><code></code><button type="button">답안 복사</button></div><p><small>고른 뒤 <b>답안 복사</b> → 디스코드 공부 채널에 붙여넣기 하면 돼요.</small></p>
+<p>답장: 정처기 D076: 1)번호 2)번호 3)번호 4)번호 5)번호 6)번호 7)번호 8)번호 9)번호 10)번호 11)번호 12)번호 13)번호 14)번호 15)번호 16)번호 17)번호 18)번호 19)번호 20)번호 21)번호 22)번호 23)번호 24)번호 25)번호 26)번호 27)번호 28)번호 29)번호 30)번호 31)번호 32)번호 33)번호 34)번호 35)번호 36)번호 37)번호 38)번호 39)번호 40)번호 41)번호 42)번호 43)번호 44)번호 45)번호</p>
+<p><small>참고: <a href="https://docs.oracle.com/javase/tutorial/java/IandI/super.html">Oracle Java Tutorials, Using the Keyword super</a> · <a href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT</a> · <a href="https://docs.python.org/3/library/stdtypes.html#common-sequence-operations">Python, Common Sequence Operations</a> · <a href="https://man7.org/linux/man-pages/man1/chmod.1.html">chmod(1)</a> · <a href="https://man7.org/linux/man-pages/man7/environ.7.html">environ(7)</a> · C·Python·bash 예시 출력은 서버의 gcc·python3·bash 5.2에서 직접 실행해 확인 · 서버에 JDK가 없어 Java 예시는 생성자 연쇄·오버라이딩 규칙으로 손 추적 · 운영 기준 14/20은 이 사이트의 연습 기준이며 공식 합격선이 아님</small></p>
+<p class="meta"><a href="2026-12-19-D075.html">← D075</a>  </p>
+<script>
+document.querySelectorAll('.answer-bar').forEach(bar=>{
+  const id=bar.dataset.id,n=+bar.dataset.n,out=bar.querySelector('code'),btn=bar.querySelector('button');
+  const text=()=>'정처기 '+id+': '+Array.from({length:n},(_,i)=>{const c=document.querySelector('input[name="'+id+'-q'+(i+1)+'"]:checked');return (i+1)+')'+(c?c.value:'?')}).join(' ');
+  document.querySelectorAll('input[name^="'+id+'-q"]').forEach(r=>r.addEventListener('change',()=>{out.textContent=text()}));
+  out.textContent=text();
+  btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
+});
+</script>
+
+<script type="module">
+// SQL 실습 상자: text/plain sql-seed 스크립트(data-db=이름)에 스키마·데이터
+//              .sql-run(data-db=이름, data-note=예상 질문) 안의 textarea에 쿼리
+// 처음 실행할 때 PGlite(브라우저 안 PostgreSQL)를 불러와 seed를 넣는다. 실행할 때마다 seed 상태에서 다시 시작한다.
+const PG = 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.5.15/dist/index.js';
+let mod = null;
+async function freshDb(name){
+  mod = mod || await import(PG);
+  const db = new mod.PGlite();
+  const seed = document.querySelector('script.sql-seed[data-db="'+name+'"]');
+  if (seed) await db.exec(seed.textContent);
+  return db;
+}
+const esc = v => v===null ? '<i class="null">NULL</i>' : String(v).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function table(r){
+  if (!r.fields || !r.fields.length) return '<p class="sql-msg">'+(r.affectedRows!=null ? r.affectedRows+'행이 바뀌었어요.' : '실행 완료')+'</p>';
+  const h = r.fields.map(f=>'<th>'+esc(f.name)+'</th>').join('');
+  const b = r.rows.map(row=>'<tr>'+r.fields.map(f=>'<td>'+esc(row[f.name])+'</td>').join('')+'</tr>').join('');
+  return '<table class="tight sql-out"><tr>'+h+'</tr>'+b+'</table><p class="sql-msg">'+r.rows.length+'행</p>';
+}
+document.querySelectorAll('.sql-run').forEach(box=>{
+  const ta = box.querySelector('textarea'), orig = ta.value;
+  ta.rows = Math.max(3, orig.split('\n').length + 1); ta.spellcheck = false;
+  const bar = document.createElement('div'); bar.className='sql-bar';
+  const run = document.createElement('button'); run.type='button'; run.textContent='▶ 실행';
+  const reset = document.createElement('button'); reset.type='button'; reset.textContent='원래 쿼리';
+  const out = document.createElement('div'); out.className='sql-result';
+  if (box.dataset.note) { const n=document.createElement('p'); n.className='sql-note'; n.textContent='먼저 예상해 보세요: '+box.dataset.note; box.insertBefore(n, ta); }
+  bar.append(run, reset); box.append(bar, out);
+  reset.onclick = ()=>{ ta.value = orig; out.innerHTML=''; };
+  run.onclick = async ()=>{
+    run.disabled = true; out.innerHTML = '<p class="sql-msg">'+(mod?'실행 중…':'처음 한 번은 DB 엔진을 불러와요(몇 초)…')+'</p>';
+    try {
+      const db = await freshDb(box.dataset.db);
+      const rs = await db.exec(ta.value);
+      out.innerHTML = rs.filter(r=>r.fields && r.fields.length).map(table).join('') || table(rs[rs.length-1]||{});
+      db.close();
+    } catch(e) { out.innerHTML = '<p class="sql-err">오류: '+esc(e.message)+'</p>'; }
+    run.disabled = false;
+  };
+  ta.addEventListener('keydown', e=>{ if ((e.ctrlKey||e.metaKey) && e.key==='Enter') run.click(); });
+});
+</script>
+<script>
+// 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
+document.querySelectorAll('.steps').forEach(box=>{
+  const st=[...box.querySelectorAll(':scope > .step')]; let i=0, timer=null;
+  const head=document.createElement('div'); head.className='steps-head';
+  head.innerHTML='<b>'+(box.dataset.title||'단계별로 보기')+'</b><span class="steps-dots"></span>';
+  const dots=head.querySelector('.steps-dots');
+  st.forEach((_,k)=>{const d=document.createElement('button');d.type='button';d.className='dot';d.onclick=()=>{stop();show(k)};dots.append(d)});
+  const bar=document.createElement('div'); bar.className='steps-bar';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b};
+  const prev=mk('◀ 이전',()=>{stop();show(i-1)}), next=mk('다음 ▶',()=>{stop();show(i+1)});
+  const play=mk('▶▶ 자동',()=>{ if(timer){stop();return} play.textContent='■ 멈춤'; if(i===st.length-1) show(0); timer=setInterval(()=>{ if(i>=st.length-1){stop();return} show(i+1) },2600)});
+  function stop(){ if(timer){clearInterval(timer);timer=null} play.textContent='▶▶ 자동' }
+  function show(k){ i=Math.max(0,Math.min(st.length-1,k)); st.forEach((s,n)=>s.classList.toggle('on',n===i));
+    [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i)); prev.disabled=i===0; next.disabled=i===st.length-1;
+    }
+  box.prepend(head); box.append(bar); show(0);
+});
+</script>
+<div id="tp-seed" hidden><div class="tp-item"><div class="tp-name">🗄 항구 <small>4행</small></div><table class="tight"><tr><th>항구</th><th>지역</th></tr><tr><td>파도잔</td><td>동해</td></tr><tr><td>솔섬</td><td>남해</td></tr><tr><td>갈매기</td><td>서해</td></tr><tr><td>은빛</td><td>동해</td></tr></table></div><div class="tp-item"><div class="tp-name">🗄 항구입항 <small>5행</small></div><table class="tight"><tr><th>선박</th><th>항구</th><th>톤수</th></tr><tr><td>등불호</td><td>파도잔</td><td>120</td></tr><tr><td>바람호</td><td>파도잔</td><td><i class="null">NULL</i></td></tr><tr><td>노을호</td><td>파도잔</td><td>50</td></tr><tr><td>물새호</td><td>솔섬</td><td>300</td></tr><tr><td>청어호</td><td>솔섬</td><td>80</td></tr></table></div></div><script>
+// 예제 표 패널: 실습 DB 표 + 📌로 고정한 표를 옆(PC)·아래(폰) 패널에 띄운다. 스크롤해도 따라오고, 열림 상태는 페이지를 옮겨도 유지.
+(function(){
+const KEY='pin:'+location.pathname, seed=document.getElementById('tp-seed');
+const main=document.querySelector('main');
+const tables=[...main.querySelectorAll('table')].filter(t=>!t.closest('.sql-run,.tpanel,#tp-seed,.quiz,.answer-bar,nav'));
+const panel=document.createElement('aside');panel.className='tpanel';
+panel.innerHTML='<div class="tp-head"><b>📋 예제 표</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div><div class="tp-body"></div>';
+const bodyEl=panel.querySelector('.tp-body');
+const btn=document.createElement('button');btn.type='button';btn.className='tp-btn';btn.textContent='📋 예제 표';
+let pins=JSON.parse(localStorage[KEY]||'[]');
+function label(t){let e=t,cap='';for(let k=0;k<4&&e&&!cap;k++){e=e.previousElementSibling;if(e&&/^(H[2-4]|P|B)$/.test(e.tagName))cap=e.textContent.trim()}
+  const f=t.closest('figure');if(f&&f.querySelector('figcaption'))cap=f.querySelector('figcaption').textContent.trim();
+  return (cap||'표').slice(0,40)}
+function render(){
+  let h='';
+  if(seed&&seed.innerHTML.trim())h+='<div class="tp-sec">실습 DB(실행 상자가 쓰는 표)</div>'+seed.innerHTML;
+  const ps=pins.filter(i=>tables[i]);
+  h+='<div class="tp-sec">📌 고정한 표</div>'+(ps.length?ps.map(i=>'<div class="tp-item"><div class="tp-name">'+label(tables[i]).replace(/</g,'&lt;')+' <button type="button" class="tp-go" data-i="'+i+'">본문 위치</button> <button type="button" class="tp-un" data-i="'+i+'">빼기</button></div>'+tables[i].outerHTML+'</div>').join(''):'<p class="tp-empty">본문 표 오른쪽 위 📌를 누르면 여기에 꽂혀요.</p>');
+  bodyEl.innerHTML=h;
+  bodyEl.querySelectorAll('.tp-un').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
+  bodyEl.querySelectorAll('.tp-go').forEach(b=>b.onclick=()=>{tables[+b.dataset.i].scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<1100)open(false)});
+  tables.forEach((t,i)=>{const p=t.previousElementSibling;if(p&&p.classList.contains('tp-pin'))p.classList.toggle('on',pins.includes(i))})}
+function toggle(i){pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];localStorage[KEY]=JSON.stringify(pins);render();if(pins.includes(i))open(true)}
+function open(o){document.body.classList.toggle('tp-open',o);localStorage.tpOpen=o?1:0;btn.textContent=o?'📋 닫기':'📋 예제 표'}
+tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tp-pin';b.title='예제 표 패널에 고정';b.textContent='📌';b.onclick=()=>toggle(i);t.before(b)});
+panel.querySelector('.tp-x').onclick=()=>open(false);btn.onclick=()=>open(!document.body.classList.contains('tp-open'));
+document.body.append(panel,btn);render();open(localStorage.tpOpen==='1');
+})();
+</script>
+<footer>2027년 정기 기사 1회 정보처리기사 필기 준비 · 공식 범위: Q-Net 2027~2029 출제기준</footer>
+</main></body></html>
