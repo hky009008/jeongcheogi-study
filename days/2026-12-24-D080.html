@@ -13,6 +13,7 @@
 <p class="lead">어제(<a href="2026-12-23-D079.html">D079</a>)는 작업대 칸이 모자라 누구를 내보낼지 정했습니다. 오늘도 모자란 자원 이야기인데, 이번엔 <b>여럿이 같은 자원을 동시에 원할 때 생기는 일</b>이에요. 무대는 크리스마스 이브의 ‘눈마을 선물 공장’입니다. 요정 팀(프로세스)들이 포장대·리본 기계·상자 틀 같은 한정된 공구(자원)를 나눠 쓰고, 창고에서는 크레인(디스크 헤드)이 선반 사이를 오가며 선물 상자를 꺼내고, 공장 장부(파일 시스템)가 상자마다 이름표를 붙여 관리합니다. 서로 공구를 붙잡고 멈추는 날, 장부 숫자가 하나 증발하는 날, 크레인이 쓸데없이 왕복하는 날을 차례로 막아 봅시다.</p>
 <ul><li>교착상태 발생 <b>4조건</b>(상호 배제·점유와 대기·비선점·환형 대기)을 이름과 정의로 짝짓고, 보기 속 ‘선점’·‘선형 대기’ 같은 가짜 조건을 걸러낼 수 있습니다.</li><li>해결 4분류(<b>예방·회피·발견·회복</b>)를 구별하고, <b>은행원 알고리즘</b>으로 Need를 계산해 안전 순서를 손으로 찾으며, 불안전 상태가 곧 교착은 아니라는 점을 설명할 수 있습니다.</li><li><b>임계 구역·경쟁 상태·상호 배제</b>를 연결하고, <b>세마포어</b> P·V가 S 값에 따라 어떻게 동작하는지 추적하며, 데커·피터슨·램포트와 세마포어를 구별할 수 있습니다.</li><li>같은 요청 큐로 <b>FCFS·SSTF·SCAN·LOOK·C-SCAN</b>의 처리 순서와 헤드 총 이동 거리를 계산하고, N-step SCAN·SLTF의 아이디어를 말할 수 있습니다.</li><li>파일 시스템의 <b>디렉터리 구조·파일 디스크립터(보관 정보 7가지)·파일 할당 3방식</b>을 짝짓고, inode·리눅스 fd와의 차이를 압니다.</li></ul>
 <div class="glance"><div><b>7</b>장면</div><div><b>4</b>단계 애니</div><div><b>20</b>그림·표</div><div><b>14</b>필수 개념</div><div><b>9</b>확인 문제</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 49분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 20분)</p><audio controls preload="none" src="../assets/audio/D080-1.mp3?v=1200" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 29분)</p><audio controls preload="none" src="../assets/audio/D080-2.mp3?v=1744" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>공구를 서로 붙잡고 멈추는 일(교착상태와 4조건) → 그걸 다루는 네 시점(예방·회피·발견·회복) → 빌려주기 전에 계산하는 은행원(안전 순서) → 같은 장부를 동시에 고치면 생기는 일(임계 구역·경쟁 상태) → 번호표 기계(세마포어 P·V와 데커·피터슨·램포트) → 창고 크레인이 덜 걷는 순서(디스크 스케줄링) → 선물 이름표와 장부(파일 시스템·파일 디스크립터·할당 방식).</div>
 
 <h2>0. 오늘의 지도와 어제의 질문</h2>
@@ -180,7 +181,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
