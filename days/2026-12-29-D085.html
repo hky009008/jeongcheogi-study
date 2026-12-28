@@ -13,6 +13,7 @@
 <p class="lead">어제(<a href="2026-12-28-D084.html">D084</a>)는 IP 주소 한 장을 읽고 쪼개서, 새로 들어온 손님 폰이 주소를 받아 결제 서버까지 길을 찾는 데서 끝났습니다. 마지막에는 두 가지 질문이 남았어요. “도중에 잃어버린 결제 요청은 누가 다시 보내 줄까?” 그리고 “서버 한 대 안에 결제 프로그램과 메뉴판 프로그램이 함께 돌 때, 도착한 패킷을 어느 프로그램에 줄지는 누가 정할까?” 오늘은 그 답이 사는 곳, <b>4층 전송 계층</b>을 엽니다. 무대는 그대로 <b>달무리 야시장</b>입니다. 손님이 폰의 선결제 주문 앱으로 국화빵 한 판을 주문하면, 그 요청이 연결을 맺고 본부 서버의 웹 서버 → WAS → DB 서버를 지나 처리되기까지를 끝까지 따라갑니다.</p>
 <ul><li>TCP/IP 4계층과 OSI 7계층의 대응을 말하고, 전송 계층의 TCP·UDP가 하는 일(포트로 프로그램 구분 + 신뢰성 여부)을 IP와 구별할 수 있습니다.</li><li>TCP(연결 지향·신뢰성·전이중·흐름 제어·혼잡 제어)와 UDP(비연결·확인 응답 없음·8바이트 헤더·실시간)를 특징·헤더 필드·용도로 구별하고, ‘TCP/UDP 설명 중 틀린 것’의 함정을 가려낼 수 있습니다.</li><li>3-way 핸드셰이크와 4-way 종료를 순서·플래그·번호로 쓰고, 정지-대기·슬라이딩 윈도우, 슬로 스타트·혼잡 회피에서 창 크기가 어떻게 변하는지 그림에서 읽을 수 있습니다.</li><li>웹 서버·WAS·DB 서버·파일 서버의 역할 분담과 패키지 관리 도구(apt·yum/dnf·pip·npm)의 개념을 설명하고, 파이썬의 모듈(파일)·패키지(폴더)와 구별할 수 있습니다.</li><li>3과목 후반부(운영체제 → 네트워크 → 개발 환경)를 ‘주문 한 건이 서버에 닿아 처리되는 길’ 한 장면으로 이을 수 있습니다.</li></ul>
 <div class="glance"><div><b>6</b>장면</div><div><b>3</b>단계 애니</div><div><b>19</b>그림·표</div><div><b>5</b>필수 개념</div><div><b>5</b>확인 문제</div></div>
+<div class="box audio"><b>🎧 듣는 강의 (약 42분)</b>오늘 내용을 이어서 설명해요. 먼저 듣고 페이지를 보면 더 빨라요.<p style="margin:10px 0 0"><b>1부</b> (약 23분)</p><audio controls preload="none" src="../assets/audio/D085-1.mp3?v=1365" style="width:100%;margin-top:8px"></audio><p style="margin:10px 0 0"><b>2부</b> (약 19분)</p><audio controls preload="none" src="../assets/audio/D085-2.mp3?v=1140" style="width:100%;margin-top:8px"></audio></div>
 <div class="box"><b>오늘 이야기의 흐름</b>어제 질문의 답(⓪) → 전송 계층의 자리와 포트(①) → 확인 도장을 받는 택배 TCP(②) → 주소만 쓰고 넣는 엽서 UDP(③) → 요청이 서버에 닿은 뒤 지나가는 웹 서버·WAS·DB 서버(④) → 그 서버들에 프로그램을 깔아 주는 패키지 관리 도구(⑤) → 주문 한 건의 여정으로 3과목 다시 꿰기(⑥). TCP가 기출 18회로 오늘의 주인공이라 ② 장면이 가장 깁니다.</div>
 
 <h2>0. 어제의 질문에 대한 답 — IP는 가게만, 나머지는 4층이</h2>
@@ -162,7 +163,40 @@ document.querySelectorAll('.answer-bar').forEach(bar=>{
   btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
 });
 </script>
-
+<script>
+// 2026-11-14: 진수 님 요청 — 페이지 하단에 늘 붙어 있는 음악 앱식 플레이어. 본문 <audio>는 숨기고 하단 막대 하나로 1부·2부를 이어 튼다.
+(()=>{const box=document.querySelector('.box.audio');if(!box)return;
+const tr=[...box.querySelectorAll('audio')].map((a,i,all)=>({src:a.getAttribute('src'),key:'pos:'+a.getAttribute('src').split('?')[0],name:all.length>1?(i+1)+'부':'강의'}));
+box.querySelectorAll('audio').forEach(a=>a.remove());box.querySelectorAll('p').forEach(p=>{if(/^\s*\d부/.test(p.textContent))p.remove()});
+const A=new Audio(),rates=[1,1.25,1.5,1.75,2],fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+A.preload='metadata';let cur=0;
+const pick=document.createElement('div');pick.className='audio-ctl';box.appendChild(pick);
+tr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+(tr.length>1?t.name+' 듣기':'듣기');b.onclick=()=>{load(i);A.play()};pick.appendChild(b)});
+const bar=document.createElement('div');bar.className='mbar';
+bar.innerHTML='<button class="mb-play" aria-label="재생">▶</button><button data-d="-10">⏪10</button><button data-d="10">10⏩</button>'+
+ '<div class="mb-mid"><div class="mb-title"></div><input type="range" min="0" value="0" step="1" aria-label="재생 위치"><div class="mb-time">0:00 / 0:00</div></div>'+
+ (tr.length>1?'<button class="mb-part">1부</button>':'')+'<button class="mb-rate">1×</button>';
+document.body.appendChild(bar);document.body.classList.add('has-mbar');
+const q=c=>bar.querySelector(c),pl=q('.mb-play'),rg=q('input'),tm=q('.mb-time'),rb=q('.mb-rate'),pt=q('.mb-part');
+const title=(document.querySelector('h1')||{}).textContent||'';
+function load(i){cur=i;A.src=tr[i].src;A.playbackRate=+localStorage.rate||1;q('.mb-title').textContent=tr[i].name+' · '+title;if(pt)pt.textContent=tr[i].name;
+  A.addEventListener('loadedmetadata',()=>{const p=+localStorage[tr[i].key];if(p>5&&p<A.duration-5)A.currentTime=p;A.playbackRate=+localStorage.rate||1;sync()},{once:true});
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tr[i].name+' · '+title,artist:'정처기 듣는 강의'})}
+function sync(){rg.max=A.duration||1;rg.value=A.currentTime;tm.textContent=fmt(A.currentTime)+' / '+fmt(A.duration)}
+A.ontimeupdate=()=>{localStorage[tr[cur].key]=A.currentTime|0;sync()};
+A.onplay=A.onpause=()=>{pl.textContent=A.paused?'▶':'⏸';pl.setAttribute('aria-label',A.paused?'재생':'일시정지')};
+A.onended=()=>{localStorage[tr[cur].key]=0;if(cur+1<tr.length){load(cur+1);A.play()}};
+pl.onclick=()=>A.paused?A.play():A.pause();rg.oninput=()=>A.currentTime=+rg.value;
+bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>A.currentTime=Math.max(0,A.currentTime+ +b.dataset.d));
+rb.textContent=(+localStorage.rate||1)+'×';rb.onclick=()=>{const r=rates[(rates.indexOf(A.playbackRate)+1)%rates.length];A.playbackRate=r;localStorage.rate=r;rb.textContent=r+'×'};
+if(pt)pt.onclick=()=>{const p=!A.paused;load((cur+1)%tr.length);if(p)A.play()};
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>A.play());m.setActionHandler('pause',()=>A.pause());
+  m.setActionHandler('seekbackward',()=>A.currentTime-=10);m.setActionHandler('seekforward',()=>A.currentTime+=10);
+  if(tr.length>1){m.setActionHandler('previoustrack',()=>{load(Math.max(0,cur-1));A.play()});m.setActionHandler('nexttrack',()=>{if(cur+1<tr.length){load(cur+1);A.play()}})}}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'&&e.shiftKey){A.currentTime-=10;e.preventDefault()}if(e.key==='ArrowRight'&&e.shiftKey){A.currentTime+=10;e.preventDefault()}});
+const last=tr.findIndex(t=>+localStorage[t.key]>5);load(last>=0?last:0);})();
+</script>
 
 <script>
 // 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
