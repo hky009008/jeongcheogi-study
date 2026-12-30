@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>D091 달무리 야시장 3호점의 영수증 더미 — 쌓이는 데이터를 어떻게 모으고, 어디에 두고, 무엇을 기준으로 관리할까 (빅데이터·하둡·NoSQL·웨어하우스·OLAP·마이닝·DBMS·표준화)</title>
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../assets/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css?v=3d48fef8"></head>
+<body><main>
+<nav class="top"><a href="../index.html">목차</a> · <a href="../wrong.html">오답 노트</a> · <a href="../schedule.html">학습 일정</a> · <a href="../listen.html">🎧 강의 듣기</a></nav>
+<h1>D091 · 달무리 야시장 3호점의 영수증 더미 — 쌓이는 데이터를 어떻게 모으고, 어디에 두고, 무엇을 기준으로 관리할까 (빅데이터·하둡·NoSQL·웨어하우스·OLAP·마이닝·DBMS·표준화)</h1><div class="meta">2027-01-04 · D1 정보시스템 구축관리 &gt; IT 신기술 및 데이터베이스 기술 트렌드 · 데이터베이스 관리기능 · 데이터베이스 표준화</div><h1>D091 · 달무리 야시장 3호점의 영수증 더미 — 쌓이는 데이터를 어떻게 모으고, 어디에 두고, 무엇을 기준으로 관리할까 (빅데이터·하둡·NoSQL·웨어하우스·OLAP·마이닝·DBMS·표준화)</h1>
+<p class="lead">1월 2일(<a href="2027-01-02-D089.html">D089</a>)에는 <b>달무리 야시장</b> 3호점의 서버실을 꾸렸습니다. 이제 그 서버에 주문·후기·로그가 밤마다 쌓입니다. 하루 장사가 끝나면 남는 것은 뻐근한 다리와 영수증 더미뿐인데, 다리는 자고 나면 낫지만 더미는 자고 나면 더 커져 있어요. 오늘은 이 더미를 모으고, 담고, 읽고, 관리하는 길을 따라갑니다.</p>
+<ul><li>빅데이터의 3V를 구별하고, 하둡에서 모으기·담기·세기를 맡는 도구를 짝지을 수 있습니다.</li><li>NoSQL의 BASE와 네 유형을 관계형 데이터베이스와 비교해 설명할 수 있습니다.</li><li>웨어하우스·마트·OLAP·마이닝·메타데이터가 각각 무엇을 위한 것인지 말할 수 있습니다.</li><li>DBMS의 정의·조작·제어 기능과 데이터 표준화의 네 요소를 설명할 수 있습니다.</li></ul>
+<div class="glance"><div><b>8</b>장면</div><div><b>3</b>단계 애니</div><div><b>5</b>SQL 실습</div><div><b>4</b>NoSQL 유형</div><div><b>5</b>확인 문제</div></div>
+<div class="box"><b>오늘 이야기의 흐름</b>오늘의 지도(⓪) → 데이터가 쏟아진다(①) → 여러 대로 모으고 센다(②) → 틀 없이 담는다(③) → 분석용으로 따로 쌓는다(④) → 묻고 캐낸다(⑤) → 이름표를 달고 오래 남긴다(⑥) → DBMS가 지킨다(⑦) → 모두 같은 말을 쓴다(⑧).</div>
+
+<h2>0. 오늘의 지도 — 영수증 한 장이 지나가는 길</h2>
+<div class="point"><b>핵심 한 줄</b> 오늘의 용어는 모두 데이터를 <b>모으기 · 담기 · 쓰기 · 관리하기</b> 중 하나를 맡습니다.</div>
+<div class="duo"><div><p>지금까지 이 단원에서는 네트워크, 소프트웨어, 서버를 차례로 배웠습니다. 마지막으로 남은 것이 그 위를 흐르는 <b>데이터</b>입니다. 이름이 많아 보이지만, 데이터가 태어나서 쓰이고 관리되는 순서에 놓으면 한 줄로 이어집니다.</p>
+<p>아래 지도에서 용어 옆의 동사를 먼저 보세요. ‘하둡이 뭐였지?’보다 ‘나눠 담고 나눠 세는 자리에 누가 있었지?’가 훨씬 떠올리기 쉽습니다.</p></div><figure><svg viewBox="0 0 360 406" font-family="sans-serif" role="img" aria-label="오늘의 지도: 빅데이터에서 표준화까지 여덟 장면">
+<rect width="360" height="406" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">영수증 더미가 지나가는 길</text><rect x="14" y="38" width="332" height="35" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="1.8"/><text x="26" y="60" font-size="14" font-weight="700" fill="#2a5db0">① 쏟아진다</text><text x="172" y="60" font-size="14" fill="#333">빅데이터 · 3V</text><path d="M180 73 L180 82" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="83" width="332" height="35" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="1.8"/><text x="26" y="105" font-size="14" font-weight="700" fill="#2a5db0">② 모아 나눠 센다</text><text x="172" y="105" font-size="14" fill="#333">하둡 · HDFS · MapReduce</text><path d="M180 118 L180 127" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="128" width="332" height="35" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="26" y="150" font-size="14" font-weight="700" fill="#2f7d4a">③ 틀 없이 담는다</text><text x="172" y="150" font-size="14" fill="#333">NoSQL · BASE · 4유형</text><path d="M180 163 L180 172" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="173" width="332" height="35" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="26" y="195" font-size="14" font-weight="700" fill="#2f7d4a">④ 분석용으로 쌓는다</text><text x="172" y="195" font-size="14" fill="#333">웨어하우스 · 마트</text><path d="M180 208 L180 217" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="218" width="332" height="35" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.8"/><text x="26" y="240" font-size="14" font-weight="700" fill="#9a5a00">⑤ 묻고 캐낸다</text><text x="172" y="240" font-size="14" fill="#333">OLAP · 마이닝</text><path d="M180 253 L180 262" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="263" width="332" height="35" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.8"/><text x="26" y="285" font-size="14" font-weight="700" fill="#9a5a00">⑥ 이름표를 단다</text><text x="172" y="285" font-size="14" fill="#333">메타데이터 · 아카이빙</text><path d="M180 298 L180 307" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="308" width="332" height="35" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="1.8"/><text x="26" y="330" font-size="14" font-weight="700" fill="#6a3d9a">⑦ 지킨다</text><text x="172" y="330" font-size="14" fill="#333">DBMS 관리기능</text><path d="M180 343 L180 352" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91a)"/><rect x="14" y="353" width="332" height="35" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="1.8"/><text x="26" y="375" font-size="14" font-weight="700" fill="#6a3d9a">⑧ 말을 맞춘다</text><text x="172" y="375" font-size="14" fill="#333">데이터 표준화</text>
+</svg><figcaption>파랑은 모으기, 초록은 담기, 주황은 쓰기, 보라는 관리하기입니다. 오늘 나오는 용어는 모두 이 여덟 줄 중 하나에 매달립니다.</figcaption></figure></div>
+
+
+<p>본문에서 계속 쓸 말도 먼저 맞춰 두겠습니다. 낯선 말이 나오면 이 표로 돌아오면 됩니다.</p>
+<table><tr><th>용어</th><th>뜻</th><th>3호점에서는</th></tr>
+<tr><td>스키마</td><td>데이터를 어떤 칸에 어떤 형식으로 담을지 정한 구조</td><td>주문 표의 칸 이름과 자료형</td></tr>
+<tr><td>로그</td><td>프로그램이 언제 무슨 일을 했는지 남긴 기록</td><td>“21시 03분, 후기 화면 열림”</td></tr>
+<tr><td>노드</td><td>여러 대를 묶은 시스템에 참여하는 서버 한 대</td><td>창고에 늘어선 보통 서버 한 대</td></tr>
+<tr><td>복제본</td><td>같은 데이터를 다른 서버에 하나 더 둔 사본</td><td>후기 조회 수의 사본 세 개</td></tr>
+<tr><td>질의</td><td>데이터베이스에 던지는 질문</td><td>“어제 떡볶이가 몇 그릇 나갔나?”</td></tr></table>
+
+<h2>1. 장면 ① 영수증이 더미가 된 날 — 빅데이터와 3V</h2>
+<div class="point"><b>핵심 한 줄</b> 빅데이터는 크기 하나가 아니라 <b>양 · 다양성 · 속도</b>가 함께 커져, 늘 쓰던 방식으로는 제때 다루기 어려운 데이터입니다.</div>
+<p>서버가 준비되자 손님이 늘었습니다. 그런데 주문만 쌓인 게 아니에요. 후기, 사진, 위치, 앱 로그가 함께 쏟아집니다. 어제까지 잘 돌던 집계가 오늘은 영업 시작 전까지 끝나지 않습니다. 이 상황에 붙은 이름이 빅데이터입니다.</p>
+<h3>빅데이터 — 늘 쓰던 도구의 한계를 넘은 데이터 <span class="tag">신기술 용어 묶음 18/20회</span></h3>
+<p><b>정의:</b> <b>빅데이터</b>(Big Data)는 기존 방식으로는 허락된 시간과 비용 안에 모으고 저장하고 분석하기 어려울 만큼 크고 복잡한 데이터를 말합니다. “몇 테라바이트부터”라는 고정된 선은 없습니다. 같은 양이라도 도구와 마감 시간이 달라지면 부담이 달라지기 때문이에요.</p>
+<p>빅데이터가 주목받은 까닭은 데이터가 태어나는 곳이 늘어서입니다. 예전에는 직원이 입력한 거래가 대부분이었습니다. 지금은 휴대폰, 소셜 서비스, 센서, 서버가 사람이 자는 동안에도 기록을 남깁니다. 잠은 사람만 잡니다.</p>
+<h3>3V — 무엇이 커졌는지 묻는 세 질문</h3>
+<div class="duo"><div><p><b>양</b>(Volume)은 데이터의 규모입니다. 한 대의 저장 공간이나 계산 능력으로 감당하기 어려운 크기를 뜻해요. 3호점이라면 하루 주문 수천 건보다, 손님이 화면을 누를 때마다 남는 로그 수백만 줄 쪽이 양의 문제입니다.</p>
+<p><b>다양성</b>(Variety)은 데이터의 모양이 여러 가지라는 뜻입니다. 칸이 정해진 주문 표, 항목이 들쭉날쭉한 후기, 사진과 음성이 섞여 들어옵니다. 크기가 작아도 모양이 제각각이면 한 표에 담기 어렵습니다.</p>
+<p><b>속도</b>(Velocity)는 데이터가 생기고 들어오는 빠르기, 그리고 제때 처리해야 하는 빠르기입니다. 품절 알림은 다음 날 아침에 정확해 봐야 소용이 없어요. 인터넷 회선이 몇 Mbps인지를 말하는 것이 아닙니다.</p>
+<p>공항의 수하물 벨트를 떠올려 보세요. 가방이 많고(양), 골프채와 유아차까지 섞여 있고(다양성), 벨트는 멈추지 않습니다(속도). 직원 한 명에게 “힘내세요”라고 말하는 것은 해결책이 아닙니다.</p></div><figure><svg viewBox="0 0 360 268" font-family="sans-serif" role="img" aria-label="빅데이터 3V: 양, 다양성, 속도">
+<rect width="360" height="268" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">빅데이터의 세 가지 V</text><rect x="14" y="38" width="332" height="64" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="66" y="66" font-size="17" font-weight="700" fill="#2a5db0" text-anchor="middle">양</text><text x="66" y="87" font-size="14" fill="#2a5db0" text-anchor="middle">Volume</text><text x="126" y="58" font-size="14" font-weight="700" fill="#333">얼마나 많나</text><text x="126" y="77" font-size="14" fill="#333">하루 주문·로그가</text><text x="126" y="95" font-size="14" fill="#333">한 대 용량을 넘는다</text><rect x="14" y="112" width="332" height="64" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="66" y="140" font-size="17" font-weight="700" fill="#2f7d4a" text-anchor="middle">다양성</text><text x="66" y="161" font-size="14" fill="#2f7d4a" text-anchor="middle">Variety</text><text x="126" y="132" font-size="14" font-weight="700" fill="#333">모양이 몇 가지나</text><text x="126" y="151" font-size="14" fill="#333">주문 행 · JSON 후기</text><text x="126" y="169" font-size="14" fill="#333">사진 · 음성</text><rect x="14" y="186" width="332" height="64" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="66" y="214" font-size="17" font-weight="700" fill="#9a5a00" text-anchor="middle">속도</text><text x="66" y="235" font-size="14" fill="#9a5a00" text-anchor="middle">Velocity</text><text x="126" y="206" font-size="14" font-weight="700" fill="#333">얼마나 빨리 오나</text><text x="126" y="225" font-size="14" fill="#333">야식 시간에 몰려와</text><text x="126" y="243" font-size="14" fill="#333">바로 읽어야 값지다</text>
+</svg><figcaption>세 V는 서로 다른 질문입니다. 숫자가 크냐(양), 모양이 여러 가지냐(다양성), 빨리 오고 빨리 써야 하냐(속도).</figcaption></figure></div>
+
+
+<h3>정형 · 반정형 · 비정형 — 모양이 얼마나 정해졌나</h3>
+<p>다양성을 더 잘게 나누는 기준은 <b>구조가 얼마나 미리 정해져 있는가</b>입니다. <b>정형 데이터</b>는 칸과 형식이 고정된 데이터입니다. <b>반정형 데이터</b>는 고정된 표는 아니지만 데이터 안에 항목 이름이나 태그가 함께 들어 있습니다. <b>비정형 데이터</b>는 그런 구조가 없는 데이터입니다.</p>
+<p>세 가지를 3호점 자료에 대응하면 이렇습니다. 로그는 기록 방식에 따라 반정형으로도, 비정형으로도 불립니다. 시험의 수집 도구 문제에서는 ‘비정형 로그’라는 표현으로 자주 묶입니다.</p>
+<table><tr><th>구분</th><th>구조</th><th>3호점의 예</th></tr>
+<tr><td>정형</td><td>칸과 자료형이 고정</td><td>주문 표의 주문 번호·금액·시각</td></tr>
+<tr><td>반정형</td><td>이름표가 데이터 안에 있음</td><td>JSON 후기, XML 문서</td></tr>
+<tr><td>비정형</td><td>정해진 구조가 없음</td><td>음식 사진, 상담 음성, 자유롭게 쓴 글</td></tr></table>
+<div class="trap"><b>“관계형 데이터베이스는 큰 데이터를 못 다룬다”는 말은 지나칩니다.</b> 많은 데이터를 다루는 관계형 제품도 있어요. 정확히는, 모양이 제각각인 자료까지 한 서버의 고정된 표에 다 넣고 제때 계산하려면 비용과 유연성이 맞지 않는 경우가 많다는 뜻입니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 무엇이 부담인지 양·다양성·속도로 적었습니다. 한 대로 버티기 어렵다면 다음 질문은 하나입니다. 여러 대에게 어떻게 나눠 맡길까요?</p>
+
+<h2>2. 장면 ② 값비싼 한 대 대신 평범한 여러 대 — 하둡</h2>
+<div class="point"><b>핵심 한 줄</b> 하둡은 보통 서버 여러 대를 묶어 <b>HDFS로 나눠 담고 MapReduce로 나눠 세는</b> 오픈소스 분산 컴퓨팅 플랫폼입니다.</div>
+<p>한 대에 다 담지 못하는 더미를 만났으니 이제 나눌 차례입니다. 나누는 일에는 대가가 있습니다. 누가 어떤 조각을 가졌는지 알아야 하고, 한 대가 고장 나도 일이 이어져야 해요. 하둡은 바로 이 뒷일을 맡습니다.</p>
+<h3>하둡(Hadoop) — 나눠 담고 나눠 계산하는 플랫폼 <span class="tag">신기술 용어 묶음 18/20회</span></h3>
+<p><b>정의:</b> <b>하둡</b>(Hadoop)은 대용량 데이터를 여러 컴퓨터에 나눠 저장하고 동시에 처리하도록 만든, 자바 기반의 오픈소스 분산 컴퓨팅 플랫폼입니다. 특별한 대형 장비가 아니라 구하기 쉬운 일반 서버를 묶어 쓰는 것이 출발점입니다.</p>
+<p>평범한 서버를 많이 쓰면 고장도 그만큼 자주 만납니다. 그래서 하둡은 “고장 나지 않는 비싼 장비”를 사는 대신, 고장을 당연한 일로 보고 소프트웨어가 수습하게 했습니다. 서버가 백 대인데 매일 모두 건강하길 바라는 것은 계획이 아니라 기도에 가깝습니다.</p>
+<p>핵심 부품은 둘입니다. 저장은 <b>HDFS</b>, 계산은 <b>MapReduce</b>가 맡습니다. 여기에 서버들의 계산 자원을 나눠 주는 YARN도 함께 들어 있습니다. 시험에서는 앞의 둘을 가르는 것이 먼저예요. <b>HDFS는 창고, MapReduce는 일하는 방식</b>입니다.</p>
+<h3>HDFS — 큰 파일을 블록으로 쪼개 복사해 두기</h3>
+<div class="duo"><div><p><b>정의:</b> <b>HDFS</b>(Hadoop Distributed File System)는 하둡의 분산 파일 시스템입니다. 큰 파일을 <b>블록</b>이라는 조각으로 나누고, 같은 블록을 여러 서버에 복제해 둡니다. 한 서버가 멈춰도 다른 서버의 사본을 읽으면 됩니다.</p>
+<p>역할은 두 가지입니다. <b>NameNode</b>는 파일 이름과 각 블록의 위치를 관리하고, <b>DataNode</b>들은 블록 자체를 보관하며 읽기와 쓰기 요청을 처리합니다. 블록 크기와 복제 수는 바꿀 수 있는 설정값입니다.</p>
+<p>숫자로 따라가 보겠습니다. 블록 크기를 128MB, 복제 수를 3으로 둔 클러스터에 300MB 파일을 저장하면 128MB · 128MB · 44MB, 세 블록으로 나뉩니다. 마지막 블록은 남은 크기만큼만 차지합니다. 복제 수가 3이니 블록마다 사본이 세 개씩이라 클러스터에는 3 × 3 = 9개의 블록 조각이 놓입니다. NameNode가 들고 있는 것은 이 아홉 조각의 위치 목록이지 파일 내용이 아닙니다.</p>
+<p>합창단이 두꺼운 악보를 나눠 드는 장면과 비슷합니다. 쪽마다 사본을 여러 단원이 들고, 총무는 누가 몇 쪽을 가졌는지만 적어 둡니다. 한 명이 감기로 빠져도 노래는 이어져요. 총무에게 “3쪽 불러 주세요”라고 하면 곤란한 표정을 지을 뿐입니다.</p></div><figure><svg viewBox="0 0 360 324" font-family="sans-serif" role="img" aria-label="HDFS의 블록 복제와 NameNode, DataNode">
+<rect width="360" height="324" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">파일 하나를 쪼개 복사해 두기</text><text x="14" y="58" font-size="14" font-weight="700" fill="#333">큰 파일</text><rect x="76" y="38" width="52" height="30" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.8"/><text x="102" y="58" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">블록 가</text><rect x="132" y="38" width="52" height="30" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="158" y="58" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">블록 나</text><rect x="188" y="38" width="52" height="30" rx="4" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.8"/><text x="214" y="58" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">블록 다</text><path d="M102 68 L102 149 M49 149 L310 149" stroke="#555" stroke-width="2" fill="none"/><path d="M49 149 L49 159" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91c)"/><path d="M136 149 L136 159" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91c)"/><path d="M223 149 L223 159" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91c)"/><path d="M310 149 L310 159" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91c)"/><rect x="196" y="78" width="150" height="62" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="2"/><text x="271" y="98" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle">NameNode</text><text x="271" y="116" font-size="14" fill="#222" text-anchor="middle">어느 블록이 어디에</text><text x="271" y="133" font-size="14" fill="#222" text-anchor="middle">있는지 적은 목록</text><rect x="10" y="160" width="79" height="128" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="49" y="180" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Data</text><text x="49" y="196" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Node 1번</text><rect x="22" y="204" width="55" height="23" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.6"/><text x="49" y="220" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">가</text><rect x="22" y="231" width="55" height="23" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.6"/><text x="49" y="247" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">나</text><rect x="97" y="160" width="79" height="128" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="136" y="180" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Data</text><text x="136" y="196" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Node 2번</text><rect x="109" y="204" width="55" height="23" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.6"/><text x="136" y="220" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">나</text><rect x="109" y="231" width="55" height="23" rx="4" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.6"/><text x="136" y="247" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">다</text><rect x="184" y="160" width="79" height="128" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="223" y="180" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Data</text><text x="223" y="196" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Node 3번</text><rect x="196" y="204" width="55" height="23" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.6"/><text x="223" y="220" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">가</text><rect x="196" y="231" width="55" height="23" rx="4" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.6"/><text x="223" y="247" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">다</text><rect x="271" y="160" width="79" height="128" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="310" y="180" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Data</text><text x="310" y="196" font-size="14" font-weight="700" fill="#222" text-anchor="middle">Node 4번</text><rect x="283" y="204" width="55" height="23" rx="4" fill="#e6efff" stroke="#2a5db0" stroke-width="1.6"/><text x="310" y="220" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">가</text><rect x="283" y="231" width="55" height="23" rx="4" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.6"/><text x="310" y="247" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">나</text><rect x="283" y="258" width="55" height="23" rx="4" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.6"/><text x="310" y="274" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">다</text><text x="180" y="310" font-size="14" font-weight="700" fill="#222" text-anchor="middle">이 그림의 복제 수는 블록마다 셋(설정값)</text>
+</svg><figcaption>1번 서버가 멈춰도 블록 가와 나는 다른 서버에 남아 있습니다. NameNode는 내용이 아니라 위치 목록을 들고 있습니다.</figcaption></figure></div>
+
+
+<p>HDFS는 큰 파일을 한 번 쓰고 여러 번 읽는 일에 맞춰져 있습니다. 많은 양을 꾸준히 읽어 내는 데 강한 대신, 작은 값 하나를 즉시 고치는 용도에는 어울리지 않아요. 주문 상태를 1초마다 바꾸는 일은 여전히 운영 데이터베이스의 몫입니다.</p>
+<h3>척와와 스쿱 — 창고까지 나르는 두 도구</h3>
+<div class="duo"><div><p>창고를 지었으니 물건을 옮겨야 합니다. 이때 출발지가 어디냐에 따라 도구가 갈립니다. 흩어진 서버의 로그와, 이미 표로 정리된 데이터베이스는 꺼내는 방법이 다르기 때문입니다.</p>
+<p><b>척와</b>(Chukwa)는 여러 서버에 흩어진 로그 같은 <b>비정형 데이터</b>를 모아 HDFS에 저장하는 수집 시스템입니다. 서버마다 놓인 <b>에이전트</b>가 기록을 보내고, <b>컬렉터</b>가 받아 HDFS에 씁니다. 3호점에서는 앱 서버들의 접속 로그가 이 길로 갑니다.</p>
+<p><b>스쿱</b>(Sqoop)은 관계형 데이터베이스와 하둡 사이에서 <b>정형 데이터</b>를 대량으로 옮기는 도구입니다. 데이터베이스마다 맞는 <b>커넥터</b>로 연결합니다. 주문 표를 HDFS로 가져올 수도 있고, 분석 결과를 다시 데이터베이스로 내보낼 수도 있어요.</p></div><figure><svg viewBox="0 0 360 402" font-family="sans-serif" role="img" aria-label="하둡 수집, 저장, 처리 흐름">
+<rect width="360" height="402" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">모으기 → 담기 → 세기</text><text x="96" y="48" font-size="14" fill="#222" text-anchor="middle">형태가 자유로운 로그</text><text x="264" y="48" font-size="14" fill="#222" text-anchor="middle">표로 정리된 주문</text><rect x="20" y="58" width="152" height="40" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="96.0" y="83.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">앱 서버의 로그</text><rect x="188" y="58" width="152" height="40" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="264.0" y="83.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">관계형 DB</text><path d="M96 98 L96 118" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91b)"/><path d="M264 98 L264 118" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91b)"/><rect x="20" y="120" width="152" height="50" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.8"/><text x="96.0" y="141.0" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">Chukwa(척와)</text><text x="96.0" y="160.0" font-size="13" fill="#222" text-anchor="middle">에이전트 + 컬렉터</text><rect x="188" y="120" width="152" height="50" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.8"/><text x="264.0" y="141.0" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">Sqoop(스쿱)</text><text x="264.0" y="160.0" font-size="13" fill="#222" text-anchor="middle">커넥터로 연결</text><path d="M96 170 L96 192" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91b)"/><path d="M264 170 L264 192" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91b)"/><rect x="20" y="194" width="320" height="50" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="1.8"/><text x="180.0" y="215.0" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">HDFS</text><text x="180.0" y="234.0" font-size="13" fill="#222" text-anchor="middle">블록으로 나눠 여러 서버에 저장</text><path d="M180 244 L180 264" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91b)"/><rect x="20" y="266" width="320" height="50" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="180.0" y="287.0" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">MapReduce</text><text x="180.0" y="306.0" font-size="13" fill="#222" text-anchor="middle">여러 서버가 나눠 세고 합친다</text><path d="M180 338 L180 319" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91b)"/><rect x="20" y="338" width="320" height="50" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="1.8"/><text x="180.0" y="359.0" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle">Pig · Hive 등 생태계 도구</text><text x="180.0" y="378.0" font-size="13" fill="#222" text-anchor="middle">더 쉬운 말로 일을 시킨다</text>
+</svg><figcaption>왼쪽 위 로그는 척와가, 오른쪽 위 표는 스쿱이 나릅니다. 두 길이 HDFS에서 만납니다. 맨 아래 화살표는 자료가 아니라 일을 시키는 방향입니다.</figcaption></figure></div>
+
+
+<div class="memo"><b>이름으로 붙잡기</b> <b>SQ</b>oop의 앞 두 글자는 <b>SQ</b>L과 같습니다. 표가 있는 관계형 데이터베이스 쪽이에요. 남은 척와가 로그를 맡습니다.</div>
+<h3>MapReduce — 나눠 적고, 모으고, 합치기</h3>
+<p><b>정의:</b> <b>맵리듀스</b>(MapReduce)는 구글이 2004년에 논문으로 발표한 프로그래밍 모델로, 큰 데이터를 여러 서버가 나눠 처리한 뒤 결과를 합칩니다. 개발자는 Map과 Reduce에서 할 일을 정하고, 일 배분과 실패한 작업의 재실행은 실행 환경이 맡습니다.</p>
+<p>데이터는 <b>(키, 값)</b> 쌍으로 다룹니다. 괄호의 앞은 ‘무엇에 관한 것인가’, 뒤는 ‘그 값이 얼마인가’예요. (떡볶이, 1)은 “떡볶이가 한 번 나왔다”로 읽습니다. 이 단순한 약속 덕분에 어느 서버가 만든 쌍이든 키만 보고 모을 수 있습니다.</p>
+<div class="box"><b>동작 순서</b>① 입력을 조각으로 나눈다.<br>② <b>Map</b> — 조각마다 (키, 값) 쌍을 만든다.<br>③ <b>Shuffle</b> — 같은 키의 값을 한곳에 모은다.<br>④ <b>Reduce</b> — 키마다 모인 값을 합쳐 결과를 낸다.</div>
+<p><b>먼저 예상해 보기:</b> 메모 세 줄에 떡볶이가 다섯 번 나옵니다. Map이 끝났을 때 결과에는 5가 보일까요, 1이 다섯 개 보일까요?</p>
+<div class="steps" data-title="주문 메모에서 메뉴 이름 세기"><div class="step"><table class="tight"><tr><th>서버</th><th>맡은 조각</th></tr><tr class=""><td>1번</td><td>떡볶이 순대 떡볶이</td></tr><tr class=""><td>2번</td><td>순대 튀김 떡볶이</td></tr><tr class=""><td>3번</td><td>튀김 떡볶이 떡볶이</td></tr></table><p class="cap">1단계 · 나누기 — 주문 메모를 세 조각으로 나눠 서버 세 대에 맡깁니다. 아직 아무도 세지 않았습니다.</p></div><div class="step"><table class="tight"><tr><th>서버</th><th>Map이 만든 쌍</th></tr><tr class="new"><td>1번</td><td>(떡볶이, 1) (순대, 1) (떡볶이, 1)</td></tr><tr class="new"><td>2번</td><td>(순대, 1) (튀김, 1) (떡볶이, 1)</td></tr><tr class="new"><td>3번</td><td>(튀김, 1) (떡볶이, 1) (떡볶이, 1)</td></tr></table><p class="cap">2단계 · Map — 서버마다 단어 하나를 볼 때 (단어, 1) 쌍을 하나 만듭니다. 1번 서버의 떡볶이도 아직 2가 아니라 1이 두 개입니다.</p></div><div class="step"><table class="tight"><tr><th>키</th><th>모인 값</th></tr><tr class="g1"><td>떡볶이</td><td>1, 1, 1, 1, 1</td></tr><tr class="g2"><td>순대</td><td>1, 1</td></tr><tr class="g3"><td>튀김</td><td>1, 1</td></tr></table><p class="cap">3단계 · Shuffle — 서버 세 대에 흩어진 쌍을 키가 같은 것끼리 한곳으로 보냅니다. 더하기는 아직입니다.</p></div><div class="step"><table class="tight"><tr><th>키</th><th>계산</th><th>합계</th></tr><tr class="g1"><td>떡볶이</td><td>1 + 1 + 1 + 1 + 1</td><td>5</td></tr><tr class="g2"><td>순대</td><td>1 + 1</td><td>2</td></tr><tr class="g3"><td>튀김</td><td>1 + 1</td><td>2</td></tr></table><p class="cap">4단계 · Reduce — 키마다 모인 값을 더합니다. 키가 다르면 서로 다른 서버가 동시에 더해도 됩니다.</p></div><div class="step"><table class="tight"><tr><th>메뉴</th><th>횟수</th></tr><tr class="hi"><td>떡볶이</td><td>5</td></tr><tr class="hi"><td>순대</td><td>2</td></tr><tr class="hi"><td>튀김</td><td>2</td></tr><tr class=""><td>합계</td><td>9</td></tr></table><p class="cap">5단계 · 결과 — 처음 메모의 단어 9개와 결과 5 + 2 + 2 = 9가 맞습니다. 빠뜨린 단어가 없습니다.</p></div></div>
+
+<p>개표를 떠올리면 비슷합니다. 투표함을 나눠 받아 후보별로 가르고, 같은 후보의 표를 한 책상에 모은 뒤, 책상마다 셉니다. 한 책상의 계수기가 멈추면 그 묶음만 다시 세면 됩니다. 전 국민을 다시 부를 필요는 없어요.</p>
+<p>모든 계산이 이 틀에 잘 맞는 것은 아닙니다. 앞 결과를 받아 계속 되풀이하는 계산은 단계마다 중간 결과를 쓰고 다시 읽느라 느려질 수 있습니다. 독립적으로 나눠 센 뒤 합칠 수 있는 집계에서 장점이 가장 잘 드러납니다.</p>
+<h3>하둡 생태계 — 같은 창고를 쓰는 이웃 도구들</h3>
+<p><b>하둡 생태계</b>는 하둡의 저장과 처리를 바탕으로, 또는 하둡과 함께 쓰이는 도구 묶음입니다. MapReduce 프로그램을 매번 직접 짜기는 번거로워서, 더 쉬운 말로 일을 시키거나 다른 방식으로 데이터를 다루는 도구들이 붙었습니다.</p>
+<p><b>HBase</b>는 HDFS 위에서 돌아가는 컬럼 기반 분산 데이터베이스입니다. HDFS가 큰 파일을 통째로 읽는 데 강하다면, HBase는 아주 큰 표에서 원하는 줄을 바로 읽고 쓰는 일을 맡습니다. 둘은 이름이 비슷하지만 하나는 <b>파일 시스템</b>, 하나는 <b>데이터베이스</b>예요.</p>
+<p><b>Pig</b>와 <b>Hive</b>는 MapReduce를 덜 직접 다루게 해 줍니다. Pig는 <b>Pig Latin</b>이라는 스크립트 언어로 처리 단계를 이어 적습니다. Hive는 SQL과 닮은 <b>HiveQL</b>로 질문하는 데이터 웨어하우스 시스템입니다. 웨어하우스가 무엇인지는 장면 ④에서 풀겠습니다.</p>
+<p>길 안내로 치면 Pig는 “사거리에서 돌고, 다리를 건너고”를 차례로 적는 쪽이고, Hive는 “시장까지요”라고 목적지를 말하는 쪽에 가깝습니다. 도착하면 둘 다 떡볶이를 먹을 수 있습니다.</p>
+<p><b>Tajo</b>는 하둡 위에서 SQL 형태의 질의로 대용량 자료를 분석하는 웨어하우스 시스템입니다. <b>R</b>은 통계 계산과 시각화에 쓰는 언어입니다. R은 하둡의 부품이 아니라, 하둡으로 모으고 줄인 자료를 분석할 때 함께 쓰는 도구로 보면 됩니다.</p>
+<p>한 장 요약입니다. 가운데 칸만 가리고 이름을 맞혀 보세요.</p>
+<table><tr><th>이름</th><th>정체 한 줄</th><th>붙잡을 단서</th></tr>
+<tr><td>HBase</td><td>컬럼 기반 분산 데이터베이스</td><td>Base = 데이터베이스</td></tr>
+<tr><td>Pig</td><td>스크립트로 처리 흐름을 적는 도구</td><td>Pig Latin</td></tr>
+<tr><td>Hive</td><td>SQL과 닮은 말로 묻는 웨어하우스</td><td>HiveQL</td></tr>
+<tr><td>Tajo</td><td>하둡 위의 SQL형 웨어하우스</td><td>SQL 형태 질의</td></tr>
+<tr><td>R</td><td>통계 분석과 시각화용 언어</td><td>통계</td></tr></table>
+<p>현재 상황도 알아 두면 좋습니다. 스쿱·척와·Tajo는 아파치 재단에서 활동을 마쳐 은퇴 프로젝트 보관소로 옮겨졌습니다. 새 시스템에 추천받은 도구가 아니라 <b>시험에 나오는 용어</b>로 외우세요. 은퇴한 뒤에도 시험장에는 성실히 출근하고 있습니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>‘오픈소스 분산 컴퓨팅 플랫폼 · 일반 PC급 컴퓨터로 만든 대형 저장소 · 빅데이터 저장과 처리’라는 세 신호가 모이면 하둡입니다(정의 지문 4회). ‘하둡과 관계형 데이터베이스 사이의 전송’은 스쿱입니다(3회). ‘구글이 고안한 병렬 처리 모델’은 맵리듀스예요(1회).</div>
+<p><b>→ 이 장면의 결과물:</b> 로그와 주문이 HDFS에 모였고 메뉴별 집계도 끝났습니다. 그런데 손님이 지금 쓰고 있는 후기는 항목이 제각각입니다. 이것을 바로 저장하고 꺼낼 곳이 필요합니다.</p>
+
+<h2>3. 장면 ③ 후기마다 칸이 다르다 — NoSQL</h2>
+<div class="point"><b>핵심 한 줄</b> NoSQL은 고정된 표에 매이지 않고 <b>다양한 모양을 담고 서버를 늘려 확장하기 쉽게</b> 만든 데이터베이스들을 묶어 부르는 이름입니다.</div>
+<p>하둡은 쌓인 더미를 한꺼번에 읽는 데 강했습니다. 하지만 후기 화면은 손님이 누르는 즉시 떠야 합니다. 게다가 어떤 후기에는 사진이 있고, 어떤 후기에는 매운맛 점수만 있어요. 저장 방식을 다시 골라야 합니다.</p>
+<h3>NoSQL — SQL만 있는 것은 아니다</h3>
+<div class="duo"><div><p><b>정의:</b> <b>NoSQL</b>(Not Only SQL)은 전통적인 관계형 표와 다른 방식으로 데이터를 저장하고 꺼내는 데이터베이스들을 통틀어 이르는 말입니다. “SQL 금지”라는 뜻이 아닙니다. SQL과 비슷한 질의 언어를 제공하는 제품도 있어요.</p>
+<p>관계형 데이터베이스는 표의 칸을 먼저 정한 뒤 데이터를 넣습니다. NoSQL 제품은 대체로 <b>스키마가 유연</b>해서, 줄마다 항목이 달라도 받을 수 있습니다. ‘매운맛 점수’라는 항목이 새로 생겨도 지난 후기 수만 건의 칸부터 고칠 필요가 없습니다.</p>
+<p>두 번째 특징은 <b>수평 확장</b>에 맞춘 설계입니다. 서버 부품을 키우는 <b>수직 확장</b>과 달리, 수평 확장은 서버 대수를 늘려 일을 나눕니다. 데이터를 여러 서버에 쪼개 담아야 하니, 멀리 떨어진 표를 맞춰 보는 조인에는 덜 기대도록 만듭니다.</p></div><figure><svg viewBox="0 0 360 300" font-family="sans-serif" role="img" aria-label="수직 확장과 수평 확장 비교">
+<rect width="360" height="300" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="94" y="26" font-size="15" font-weight="700" fill="#9a5a00" text-anchor="middle">수직 확장</text><text x="266" y="26" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">수평 확장</text><rect x="68" y="96" width="52" height="44" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="94" y="123" font-size="16" font-weight="700" fill="#9a5a00" text-anchor="middle">4</text><path d="M94 146 L94 166" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91d)"/><rect x="34" y="170" width="120" height="84" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="94" y="207" font-size="22" font-weight="700" fill="#9a5a00" text-anchor="middle">16</text><text x="94" y="232" font-size="14" fill="#222" text-anchor="middle">더 센 한 대</text><rect x="240" y="96" width="52" height="44" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="266" y="123" font-size="16" font-weight="700" fill="#2f7d4a" text-anchor="middle">4</text><path d="M266 146 L266 166" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91d)"/><rect x="200" y="170" width="62" height="38" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="231" y="194" font-size="16" font-weight="700" fill="#2f7d4a" text-anchor="middle">4</text><rect x="270" y="170" width="62" height="38" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="301" y="194" font-size="16" font-weight="700" fill="#2f7d4a" text-anchor="middle">4</text><rect x="200" y="216" width="62" height="38" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="231" y="240" font-size="16" font-weight="700" fill="#2f7d4a" text-anchor="middle">4</text><rect x="270" y="216" width="62" height="38" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="301" y="240" font-size="16" font-weight="700" fill="#2f7d4a" text-anchor="middle">4</text><text x="94" y="54" font-size="14" fill="#222" text-anchor="middle">부품을 키운다</text><text x="94" y="74" font-size="14" fill="#222" text-anchor="middle">(스케일 업)</text><text x="266" y="54" font-size="14" fill="#222" text-anchor="middle">대수를 늘린다</text><text x="266" y="74" font-size="14" fill="#222" text-anchor="middle">(스케일 아웃)</text><text x="94" y="284" font-size="14" fill="#222" text-anchor="middle">한 대의 한계가 있다</text><text x="266" y="284" font-size="14" fill="#222" text-anchor="middle">나눠 담는 설계 필요</text>
+</svg><figcaption>숫자는 처리 능력을 나타낸 가상의 값입니다. 양쪽 모두 4에서 16이 됐지만 방법이 다릅니다.</figcaption></figure></div>
+
+
+<p>공짜는 아닙니다. 여러 묶음을 이리저리 합쳐 보는 질문은 관계형보다 불편할 수 있어요. 그래서 함께 볼 데이터를 처음부터 한곳에 모아 둡니다. 칸막이 없는 더플백 같아서 넣기는 편합니다. 양말 한 짝을 찾는 일은 여행 첫날의 내가 어떻게 넣었느냐에 달렸고요.</p>
+<p>같은 이유로 NoSQL은 정규화를 전제로 하지 않습니다. 정규화는 중복을 없애려 표를 잘게 쪼개는 설계라 읽을 때 조인이 필요해집니다. NoSQL은 함께 읽을 값을 한 문서나 한 줄에 모아 두고, 그 대신 같은 값이 여러 곳에 되풀이될 수 있어요. 그러니 “정규화에 기대어 저장 공간을 아낀다”는 식의 설명은 NoSQL과 어울리지 않는 쪽, 곧 틀린 쪽입니다.</p>
+<h3>BASE — 잠깐 다른 것을 받아들이는 약속</h3>
+<p><b>정의:</b> <b>BASE</b>는 여러 서버에 복제된 데이터를 다룰 때, 항상 똑같은 값보다 <b>계속 응답하는 것</b>을 앞세우고 값은 시간이 지나며 맞춰 가는 성질을 가리킵니다. 2과목에서 배운 트랜잭션의 ACID와 자주 견줍니다.</p>
+<p><b>Basically Available</b>(기본적 가용성)은 일부에 문제가 있어도 되도록 응답을 이어 간다는 뜻입니다. <b>Soft state</b>(유연한 상태)는 새 입력이 없어도 뒤에서 값이 전달되는 동안 상태가 바뀔 수 있다는 뜻이에요. 아직 굳지 않은 젤리 같은 상태입니다.</p>
+<p><b>Eventually consistent</b>(결과적 일관성)는 새로 바뀌는 일이 멈추면 모든 복제본이 <b>결국 같은 값</b>이 된다는 뜻입니다. 어느 순간에는 옛 값을 읽을 수 있습니다. ‘결국’이 중요한 말이에요. 영원히 달라도 괜찮다는 약속이 아닙니다.</p>
+<p><b>먼저 예상해 보기:</b> 조회 수가 막 12로 바뀌었습니다. 1초 뒤 다른 손님이 11을 봤다면 시스템이 고장 난 것일까요?</p>
+<div class="steps" data-title="조회 수가 11에서 12로 바뀐 직후"><div class="step"><svg viewBox="0 0 360 180" font-family="sans-serif" role="img" aria-label="① 새 값이 A에만 들어왔다"><rect width="360" height="180" rx="10" fill="#f7f7f4"/><defs><marker id="d91e1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="14.5" font-weight="700" fill="#222" text-anchor="middle">① 새 값이 A에만 들어왔다</text><rect x="14" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="64" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 A</text><text x="64" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><rect x="130" y="66" width="100" height="74" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="180" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 B</text><text x="180" y="122" font-size="24" font-weight="700" fill="#222" text-anchor="middle">11</text><rect x="246" y="66" width="100" height="74" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="296" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 C</text><text x="296" y="122" font-size="24" font-weight="700" fill="#222" text-anchor="middle">11</text><text x="180" y="166" font-size="14" fill="#222" text-anchor="middle">A만 새 값</text></svg><p class="cap">1단계 — 손님이 후기를 열어 조회 수가 12가 됐습니다. 쓰기는 가까운 복제본 A가 받았습니다.</p></div><div class="step"><svg viewBox="0 0 360 180" font-family="sans-serif" role="img" aria-label="② 이때 C를 읽으면"><rect width="360" height="180" rx="10" fill="#f7f7f4"/><defs><marker id="d91e2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="14.5" font-weight="700" fill="#222" text-anchor="middle">② 이때 C를 읽으면</text><rect x="14" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="64" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 A</text><text x="64" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><rect x="130" y="66" width="100" height="74" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="180" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 B</text><text x="180" y="122" font-size="24" font-weight="700" fill="#222" text-anchor="middle">11</text><rect x="246" y="66" width="100" height="74" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="296" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 C</text><text x="296" y="122" font-size="24" font-weight="700" fill="#222" text-anchor="middle">11</text><text x="296" y="46" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">여기를 읽음</text><path d="M296 50 L296 63" stroke="#9a5a00" stroke-width="2" fill="none" marker-end="url(#d91e2)"/><text x="180" y="166" font-size="14" fill="#222" text-anchor="middle">손님에게 11이 보인다</text></svg><p class="cap">2단계 — 다른 손님은 C에서 읽어 옛 값 11을 봅니다. 고장이 아니라 이 모델이 허용한 잠깐의 어긋남입니다.</p></div><div class="step"><svg viewBox="0 0 360 180" font-family="sans-serif" role="img" aria-label="③ B까지 전달됐다"><rect width="360" height="180" rx="10" fill="#f7f7f4"/><defs><marker id="d91e3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="14.5" font-weight="700" fill="#222" text-anchor="middle">③ B까지 전달됐다</text><rect x="14" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="64" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 A</text><text x="64" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><rect x="130" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 B</text><text x="180" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><rect x="246" y="66" width="100" height="74" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="296" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 C</text><text x="296" y="122" font-size="24" font-weight="700" fill="#222" text-anchor="middle">11</text><text x="180" y="166" font-size="14" fill="#222" text-anchor="middle">아직 C가 남았다</text></svg><p class="cap">3단계 — 새 값이 뒤에서 차례로 퍼집니다. 순서와 걸리는 시간은 망 상태와 제품에 따라 다릅니다.</p></div><div class="step"><svg viewBox="0 0 360 180" font-family="sans-serif" role="img" aria-label="④ 모두 같아졌다"><rect width="360" height="180" rx="10" fill="#f7f7f4"/><defs><marker id="d91e4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="14.5" font-weight="700" fill="#222" text-anchor="middle">④ 모두 같아졌다</text><rect x="14" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="64" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 A</text><text x="64" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><rect x="130" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="180" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 B</text><text x="180" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><rect x="246" y="66" width="100" height="74" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="296" y="88" font-size="14" font-weight="700" fill="#222" text-anchor="middle">복제본 C</text><text x="296" y="122" font-size="24" font-weight="700" fill="#2f7d4a" text-anchor="middle">12</text><text x="296" y="46" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">여기를 읽음</text><path d="M296 50 L296 63" stroke="#9a5a00" stroke-width="2" fill="none" marker-end="url(#d91e4)"/><text x="180" y="166" font-size="14" fill="#222" text-anchor="middle">더 고치지 않으면 결국 일치</text></svg><p class="cap">4단계 — 새로 바뀌는 일이 없으면 결국 모두 12가 됩니다. 이 상태를 약속하는 것이 결과적 일관성입니다.</p></div></div>
+
+<div class="duo"><div><p>조회 수가 내 화면에서 12, 옆 사람 화면에서 11이면 대개 아무도 모릅니다. 통장 잔액이 그러면 온 가족이 알게 됩니다. 그래서 ACID와 BASE는 어느 쪽이 더 훌륭한가가 아니라, <b>잠깐 틀려도 되는 값인가</b>를 묻는 선택입니다.</p></div><figure><svg viewBox="0 0 360 290" font-family="sans-serif" role="img" aria-label="관계형 데이터베이스의 ACID와 NoSQL의 BASE 비교">
+<rect width="360" height="290" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">같은 데이터, 다른 약속</text><rect x="12" y="38" width="162" height="214" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><rect x="186" y="38" width="162" height="214" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="93" y="62" font-size="15" font-weight="700" fill="#2a5db0" text-anchor="middle">관계형 DB</text><text x="267" y="62" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">NoSQL</text><text x="93" y="82" font-size="14" fill="#222" text-anchor="middle">ACID를 앞세움</text><text x="267" y="82" font-size="14" fill="#222" text-anchor="middle">BASE를 많이 택함</text><rect x="18" y="98" width="150" height="30" rx="5" fill="#ffffff" stroke="#2a5db0" stroke-width="1"/><text x="93" y="118" font-size="13.5" fill="#222" text-anchor="middle">칸을 먼저 정한다</text><rect x="192" y="98" width="150" height="30" rx="5" fill="#ffffff" stroke="#2f7d4a" stroke-width="1"/><text x="267" y="118" font-size="13.5" fill="#222" text-anchor="middle">모양이 달라도 받는다</text><rect x="18" y="135" width="150" height="30" rx="5" fill="#ffffff" stroke="#2a5db0" stroke-width="1"/><text x="93" y="155" font-size="13.5" fill="#222" text-anchor="middle">조인으로 합쳐 본다</text><rect x="192" y="135" width="150" height="30" rx="5" fill="#ffffff" stroke="#2f7d4a" stroke-width="1"/><text x="267" y="155" font-size="13.5" fill="#222" text-anchor="middle">함께 볼 것을 모아 둔다</text><rect x="18" y="172" width="150" height="30" rx="5" fill="#ffffff" stroke="#2a5db0" stroke-width="1"/><text x="93" y="192" font-size="13.5" fill="#222" text-anchor="middle">끝나면 바로 정확</text><rect x="192" y="172" width="150" height="30" rx="5" fill="#ffffff" stroke="#2f7d4a" stroke-width="1"/><text x="267" y="192" font-size="13.5" fill="#222" text-anchor="middle">잠시 뒤 같아진다</text><rect x="18" y="209" width="150" height="30" rx="5" fill="#ffffff" stroke="#2a5db0" stroke-width="1"/><text x="93" y="229" font-size="13.5" fill="#222" text-anchor="middle">예: 계좌 이체</text><rect x="192" y="209" width="150" height="30" rx="5" fill="#ffffff" stroke="#2f7d4a" stroke-width="1"/><text x="267" y="229" font-size="13.5" fill="#222" text-anchor="middle">예: 후기 조회 수</text><text x="180" y="276" font-size="14" font-weight="700" fill="#222" text-anchor="middle">우열이 아니라 맡는 일이 다르다</text>
+</svg><figcaption>대체로 이런 경향이라는 그림입니다. 제품에 따라 경계를 넘나듭니다.</figcaption></figure></div>
+
+
+<div class="trap"><b>NoSQL이면 모두 BASE라고 외우면 틀릴 수 있어요.</b> 앞에서 본 HBase는 엄격한 일관성을 내세웁니다. 여러 문서를 한 트랜잭션으로 묶는 문서형 제품도 있고요. BASE는 많은 NoSQL 제품이 택한 방향이지, 이름에 딸려 오는 법칙은 아닙니다.</div>
+<h3>네 가지 유형 — 무엇을 한 덩어리로 보나</h3>
+<div class="duo"><div><p>NoSQL은 저장하는 <b>덩어리의 모양</b>에 따라 네 유형으로 나눕니다. 어떤 질문을 자주 하는지에 맞춰 고르면 됩니다. 후기 하나를 통째로 꺼내는 일과 “친구의 친구가 좋아한 메뉴”를 찾는 일은 어울리는 모양이 다릅니다.</p>
+<p><b>키-값</b>(Key-Value)형은 열쇠 하나에 값 하나를 붙입니다. 구조가 가장 단순하고 열쇠를 알면 빠르게 꺼냅니다. 로그인 상태나 장바구니에 알맞아요. 대신 값 안쪽의 조건으로 찾는 일에는 약합니다. 대표 제품은 Redis와 DynamoDB입니다.</p>
+<p><b>컬럼 패밀리</b>(Column Family)형은 관련 있는 열을 묶음으로 저장합니다. 줄마다 실제로 가진 열이 달라도 되고, 아주 많은 줄을 여러 서버에 나누기 좋습니다. 와이드 컬럼이라고도 불러요. 대표 제품은 HBase와 Cassandra입니다.</p>
+<p><b>문서</b>(Document)형은 후기 한 건처럼 관련 항목을 문서 하나에 담습니다. 모양이 달라도 되고 문서 안의 항목으로 찾을 수도 있습니다. JSON 같은 형식을 많이 씁니다. 대표 제품은 MongoDB와 Couchbase입니다.</p>
+<p><b>그래프</b>(Graph)형은 대상을 점으로, 관계를 선으로 저장합니다. 사람과 메뉴 사이의 연결을 몇 단계씩 따라가는 질문에 강합니다. 대표 제품은 Neo4j와 AllegroGraph입니다. 막대그래프를 그려 주는 프로그램이 아니에요. 출제자가 이름을 짓지는 않았지만, 헷갈리면 좋아할 것 같긴 합니다.</p></div><figure><svg viewBox="0 0 360 356" font-family="sans-serif" role="img" aria-label="NoSQL 네 유형의 데이터 모양">
+<rect width="360" height="356" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">후기와 손님을 네 가지 모양으로</text><rect x="10" y="36" width="164" height="150" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="92" y="58" font-size="14.5" font-weight="700" fill="#2a5db0" text-anchor="middle">키-값</text><rect x="18" y="72" width="56" height="32" rx="4" fill="#fff" stroke="#2a5db0" stroke-width="1.4"/><text x="46" y="93" font-size="13.5" fill="#222" text-anchor="middle">손님:7</text><rect x="82" y="72" width="84" height="32" rx="4" fill="#fff" stroke="#2a5db0" stroke-width="1.4"/><text x="124" y="93" font-size="13.5" fill="#222" text-anchor="middle">장바구니 A</text><rect x="18" y="118" width="56" height="32" rx="4" fill="#fff" stroke="#2a5db0" stroke-width="1.4"/><text x="46" y="139" font-size="13.5" fill="#222" text-anchor="middle">손님:8</text><rect x="82" y="118" width="84" height="32" rx="4" fill="#fff" stroke="#2a5db0" stroke-width="1.4"/><text x="124" y="139" font-size="13.5" fill="#222" text-anchor="middle">장바구니 B</text><text x="92" y="178" font-size="13.5" fill="#222" text-anchor="middle">열쇠 하나에 값 하나</text><rect x="186" y="36" width="164" height="150" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="268" y="58" font-size="14.5" font-weight="700" fill="#9a5a00" text-anchor="middle">컬럼 패밀리</text><rect x="194" y="66" width="70" height="84" rx="4" fill="#fff" stroke="#9a5a00" stroke-width="1.4"/><text x="229" y="84" font-size="13.5" font-weight="700" fill="#9a5a00" text-anchor="middle">기본 묶음</text><text x="229" y="108" font-size="13.5" fill="#222" text-anchor="middle">이름</text><text x="229" y="130" font-size="13.5" fill="#222" text-anchor="middle">전화</text><rect x="270" y="66" width="72" height="84" rx="4" fill="#fff" stroke="#9a5a00" stroke-width="1.4"/><text x="306" y="84" font-size="13.5" font-weight="700" fill="#9a5a00" text-anchor="middle">활동 묶음</text><text x="306" y="108" font-size="13.5" fill="#222" text-anchor="middle">방문</text><text x="306" y="130" font-size="13.5" fill="#222" text-anchor="middle">찜</text><text x="268" y="178" font-size="13.5" fill="#222" text-anchor="middle">열을 묶음으로 저장</text><rect x="10" y="196" width="164" height="150" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="92" y="218" font-size="14.5" font-weight="700" fill="#2f7d4a" text-anchor="middle">문서</text><text x="30" y="246" font-size="14" fill="#333">{ 메뉴: 순대,</text><text x="30" y="270" font-size="14" fill="#333">  별점: 5,</text><text x="30" y="294" font-size="14" fill="#333">  사진: [2장] }</text><text x="92" y="338" font-size="13.5" fill="#222" text-anchor="middle">항목이 서로 달라도 됨</text><rect x="186" y="196" width="164" height="150" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="2"/><text x="268" y="218" font-size="14.5" font-weight="700" fill="#6a3d9a" text-anchor="middle">그래프</text><path d="M216 246 L306 246" stroke="#6a3d9a" stroke-width="2"/><path d="M216 246 L262 302" stroke="#6a3d9a" stroke-width="2"/><path d="M306 246 L262 302" stroke="#6a3d9a" stroke-width="2"/><circle cx="216" cy="246" r="21" fill="#fff" stroke="#6a3d9a" stroke-width="1.8"/><text x="216" y="251" font-size="13.5" font-weight="700" fill="#222" text-anchor="middle">하나</text><circle cx="306" cy="246" r="21" fill="#fff" stroke="#6a3d9a" stroke-width="1.8"/><text x="306" y="251" font-size="13.5" font-weight="700" fill="#222" text-anchor="middle">두리</text><circle cx="262" cy="302" r="21" fill="#fff" stroke="#6a3d9a" stroke-width="1.8"/><text x="262" y="307" font-size="13.5" font-weight="700" fill="#222" text-anchor="middle">순대</text><text x="268" y="338" font-size="13.5" fill="#222" text-anchor="middle">점과 선으로 관계 저장</text>
+</svg><figcaption>사람·메뉴 이름은 가상입니다. 저장하는 단위가 쌍, 열 묶음, 문서, 관계로 다릅니다.</figcaption></figure></div>
+
+
+<div class="memo"><b>키 · 컬 · 도 · 그</b> <b>키</b>-값, <b>컬</b>럼 패밀리, <b>도</b>큐먼트(문서), <b>그</b>래프. “키 큰 친구가 컬러 도시락을 그린다”라고 한 장면으로 떠올려 보세요.</div>
+<p>곁에 나오는 이름도 짚겠습니다. <b>XML</b>은 태그로 데이터의 뜻을 표시하는 마크업 언어이고, <b>YAML</b>은 들여쓰기로 구조를 나타내 사람이 읽기 쉽게 한 데이터 표현 형식입니다. 둘 다 데이터베이스가 아니라 <b>데이터를 적는 형식</b>입니다.</p>
+<p><b>온톨로지</b>(Ontology)는 개념과 개념 사이의 관계를 컴퓨터가 다룰 수 있게 정의한 것입니다. ‘순대는 분식이고 분식은 음식이다’ 같은 관계예요. <b>시맨틱 웹</b>(Semantic Web)은 이런 의미 정보를 붙여 컴퓨터도 웹의 뜻을 처리하게 하려는 방향입니다. 관계가 중심이라 그래프형과 잘 어울립니다.</p>
+<div class="box"><b>시험에는 이렇게 나와요</b>NoSQL의 틀린 설명을 고르게 합니다. ‘Not Only SQL’, ‘유연한 스키마’, ‘수평 확장’은 맞는 말입니다. 문장이 ‘결과적 일관성이므로 끝까지 일관성이 맞춰지지 않는다’로 흐르면 멈추세요. <b>당장은 다를 수 있음</b>과 <b>영원히 다름</b>은 다른 말입니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 후기는 문서형에, 로그인 상태는 키-값형에 두었습니다. 이제 사장님이 묻습니다. “그래서 작년보다 장사가 잘된 거예요?” 저장소가 늘어난 만큼 답이 흩어졌습니다.</p>
+
+<h2>4. 장면 ④ 분석할 데이터는 따로 쌓는다 — 웨어하우스와 마트</h2>
+<div class="point"><b>핵심 한 줄</b> 데이터 웨어하우스는 여러 시스템의 데이터를 <b>같은 기준으로 모아 오래 쌓아 둔 분석용 저장소</b>이고, 마트는 그중 한 부서에 필요한 부분입니다.</div>
+<p>장면 ③에서는 데이터의 모양에 맞춰 저장소를 골랐습니다. 덕분에 서비스는 빨라졌지만 주문, 재고, 회원이 서로 다른 곳에 있습니다. 작년과 올해를 비교하려면 이들을 한자리에 모아야 합니다.</p>
+<h3>데이터 웨어하우스 — 결정을 돕는 큰 창고</h3>
+<p><b>정의:</b> <b>데이터 웨어하우스</b>(Data Warehouse, DW)는 의사 결정을 돕기 위해 여러 업무 시스템의 데이터를 공통된 형식으로 맞춰 통합해 둔 저장소입니다. 오늘 주문을 받는 곳이 아니라, 지난 주문을 놓고 무엇을 바꿀지 판단하는 곳이에요.</p>
+<p>주문을 받는 데이터베이스에 그대로 물어보면 안 될까요? 5년 치 합계를 구하는 무거운 질문이 들어가면 지금 결제하려는 손님까지 느려질 수 있습니다. 배식 줄 맨 앞에서 영양사가 반년 치 식단 통계를 내기 시작하는 셈입니다. 통계는 훌륭하겠지만 국은 식습니다.</p>
+<p>매일의 거래를 처리하는 방식을 <b>OLTP</b>(Online Transaction Processing, 온라인 거래 처리)라고 합니다. 주문 한 건을 빠르고 정확하게 끝내는 일이 목표예요. 웨어하우스와 나란히 놓으면 아래처럼 다릅니다.</p>
+<table><tr><th>비교</th><th>운영 DB(OLTP)</th><th>데이터 웨어하우스</th></tr>
+<tr><td>목적</td><td>지금 일어난 거래를 처리</td><td>쌓인 데이터를 분석해 판단을 도움</td></tr>
+<tr><td>담는 시점</td><td>현재 상태 중심</td><td>여러 시점의 이력</td></tr>
+<tr><td>바뀌는 방식</td><td>넣고 고치고 지우기가 잦음</td><td>주로 싣고 읽음</td></tr>
+<tr><td>자주 하는 질문</td><td>“이 주문은 결제됐나?”</td><td>“지난 3년간 비 오는 날 매출은?”</td></tr></table>
+<h3>네 가지 특징 — 주제 · 통합 · 시간 · 유지</h3>
+<div class="duo"><div><p>웨어하우스를 설명할 때 널리 인용되는 특징은 네 가지입니다. <b>주제 지향</b>은 주문 프로그램, 재고 프로그램처럼 업무 기능별로 나누지 않고 고객, 상품, 매출 같은 분석 주제를 중심으로 모은다는 뜻입니다.</p>
+<p><b>통합</b>은 서로 다른 이름과 단위를 하나로 맞춘다는 뜻입니다. 1호점은 ‘떡볶이’, 2호점은 ‘떡뽁이(매콤)’이라고 적었다면 같은 상품으로 정리해야 합니다. 여러 시스템을 그냥 한 디스크에 옮긴 것은 통합이 아니라 이사입니다.</p>
+<p><b>시계열</b>(시간에 따라 변함)은 시점별 값을 남겨 변화를 볼 수 있다는 뜻입니다. <b>비휘발</b>은 한번 실은 자료를 평소에 고치거나 지우지 않고 읽는다는 뜻이에요. 전원이 꺼져도 남는 ‘비휘발성 메모리’와 글자는 같지만 여기서는 갱신 방식에 관한 말입니다.</p></div><figure><svg viewBox="0 0 360 206" font-family="sans-serif" role="img" aria-label="운영 DB는 덮어쓰고 웨어하우스는 시점별로 쌓는다">
+<rect width="360" height="206" rx="12" fill="#f7f7f4"/>
+<text x="93" y="26" font-size="15" font-weight="700" fill="#444" text-anchor="middle">운영 DB</text><text x="267" y="26" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">웨어하우스</text><text x="93" y="46" font-size="14" fill="#222" text-anchor="middle">떡볶이의 지금 가격</text><text x="267" y="46" font-size="14" fill="#222" text-anchor="middle">떡볶이의 가격 기록</text><rect x="24" y="60" width="138" height="40" rx="6" fill="#ececec" stroke="#444" stroke-width="1.6" stroke-dasharray="4"/><text x="93" y="85" font-size="15" fill="#222" text-anchor="middle">3,500원</text><path d="M56 80 L130 80" stroke="#b3261e" stroke-width="2.5"/><rect x="24" y="112" width="138" height="48" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="93" y="141" font-size="17" font-weight="700" fill="#2a5db0" text-anchor="middle">4,000원</text><rect x="184" y="58" width="166" height="31" rx="5" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.6"/><text x="191" y="79" font-size="13.5" fill="#333">2026년 7월</text><text x="292" y="79" font-size="13.5" font-weight="700" fill="#2f7d4a">3,500원</text><rect x="184" y="95" width="166" height="31" rx="5" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.6"/><text x="191" y="116" font-size="13.5" fill="#333">2026년 10월</text><text x="292" y="116" font-size="13.5" font-weight="700" fill="#2f7d4a">3,800원</text><rect x="184" y="132" width="166" height="31" rx="5" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.6"/><text x="191" y="153" font-size="13.5" fill="#333">2027년 1월</text><text x="292" y="153" font-size="13.5" font-weight="700" fill="#2f7d4a">4,000원</text><text x="93" y="190" font-size="14" font-weight="700" fill="#222" text-anchor="middle">덮어써서 최신값만</text><text x="267" y="190" font-size="14" font-weight="700" fill="#222" text-anchor="middle">시점마다 한 줄씩 쌓음</text>
+</svg><figcaption>가상의 가격입니다. “작년 여름 가격이 얼마였지?”에는 오른쪽만 답할 수 있습니다.</figcaption></figure></div>
+
+
+<h3>ETL — 꺼내고, 맞추고, 싣기</h3>
+<p>여러 곳의 데이터를 웨어하우스로 옮기는 과정이 <b>ETL</b>입니다. 원천에서 뽑아내는 <b>추출</b>(Extract), 형식과 기준을 맞추는 <b>변환</b>(Transform), 목적지에 넣는 <b>적재</b>(Load)의 앞 글자입니다. 2과목의 <a href="2026-12-04-D060.html">데이터 전환(D060)</a>에서 본 바로 그 세 단계예요.</p>
+<p>차이는 횟수입니다. 시스템을 바꿀 때의 데이터 전환은 정해진 날에 크게 옮기는 일이고, 웨어하우스의 ETL은 밤마다 또는 더 자주 되풀이합니다. 먼저 싣고 나중에 변환하는 순서도 있는데, 글자 순서대로 ELT라고 부릅니다.</p>
+<h3>데이터 마트 — 한 부서를 위한 작은 매대</h3>
+<div class="duo"><div><p><b>정의:</b> <b>데이터 마트</b>(Data Mart)는 특정 부서나 주제에 필요한 데이터만 담은 작은 분석용 저장소입니다. 회사 전체를 다루는 웨어하우스의 부분집합으로 이해하면 됩니다. 마케팅팀은 배달 기사 배치표까지 뒤지지 않고 손님과 매출만 봅니다.</p>
+<p>범위가 좁아 찾기 쉽고 권한도 나누기 좋습니다. 다만 부서마다 제멋대로 마트를 만들면 같은 ‘매출’이 회의실마다 달라집니다. 회의의 절반이 누구 숫자가 맞는지로 사라지지 않게, 공통 기준이 담긴 웨어하우스에서 나눠 주는 것이 좋습니다.</p></div><figure><svg viewBox="0 0 360 366" font-family="sans-serif" role="img" aria-label="운영 데이터베이스, ETL, 웨어하우스, 마트, 분석의 관계">
+<rect width="360" height="366" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">운영 DB에서 분석까지</text><rect x="14" y="38" width="104" height="36" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="66.0" y="61.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">주문 DB</text><path d="M66 74 L66 94" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><rect x="128" y="38" width="104" height="36" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="180.0" y="61.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">재고 DB</text><path d="M180 74 L180 94" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><rect x="242" y="38" width="104" height="36" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="294.0" y="61.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">회원 DB</text><path d="M294 74 L294 94" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><rect x="14" y="96" width="332" height="42" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="1.8"/><text x="180.0" y="122.0" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">ETL — 꺼내고 · 맞추고 · 싣는다</text><path d="M180 138 L180 156" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><rect x="14" y="158" width="332" height="52" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="180.0" y="180.0" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">데이터 웨어하우스</text><text x="180.0" y="199.0" font-size="13" fill="#222" text-anchor="middle">회사 전체의 분석용 저장소</text><path d="M94 210 L94 230" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><path d="M266 210 L266 230" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><rect x="14" y="232" width="160" height="48" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="94.0" y="252.0" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">마케팅 마트</text><text x="94.0" y="271.0" font-size="13" fill="#222" text-anchor="middle">필요한 일부</text><rect x="186" y="232" width="160" height="48" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="266.0" y="252.0" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">구매 마트</text><text x="266.0" y="271.0" font-size="13" fill="#222" text-anchor="middle">필요한 일부</text><path d="M94 280 L94 300" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><path d="M266 280 L266 300" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91f)"/><rect x="14" y="302" width="160" height="50" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="1.8"/><text x="94.0" y="323.0" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">OLAP</text><text x="94.0" y="342.0" font-size="13" fill="#222" text-anchor="middle">사람이 각도를 바꿔 묻기</text><rect x="186" y="302" width="160" height="50" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="1.8"/><text x="266.0" y="323.0" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle">데이터 마이닝</text><text x="266.0" y="342.0" font-size="13" fill="#222" text-anchor="middle">숨은 패턴 찾기</text>
+</svg><figcaption>웨어하우스에서 마트를 떼어 내는 대표적인 배치입니다. OLAP과 마이닝은 웨어하우스에 바로 붙기도 합니다.</figcaption></figure></div>
+
+
+<p>사진이나 음성 같은 원본까지 전부 웨어하우스에 넣기에는 잘 맞지 않습니다. 그래서 원본을 그대로 모아 두는 저장소를 함께 쓰거나, 두 방식을 합친 구조를 쓰기도 합니다. 오늘은 “웨어하우스는 <b>정리된 분석용 데이터</b>에 강하다”까지만 가져가세요.</p>
+<p><b>→ 이 장면의 결과물:</b> 세 지점의 매출이 같은 기준으로 쌓였습니다. 이제 이 창고 앞에서 질문할 차례인데, 묻는 방법이 두 가지입니다.</p>
+
+<h2>5. 장면 ⑤ 사람이 묻거나, 데이터가 귀띔하거나 — OLAP과 마이닝</h2>
+<div class="point"><b>핵심 한 줄</b> OLAP은 사람이 보는 각도를 바꿔 가며 <b>직접 묻는 분석</b>이고, 데이터 마이닝은 미처 몰랐던 <b>관계와 패턴을 찾아내는 분석</b>입니다.</div>
+<p>웨어하우스를 만들었으니 질문이 남았습니다. “강남 1분기 분식 매출은?”처럼 무엇을 볼지 아는 질문이 있고, “무슨 일이 벌어지고 있는지 나도 모르겠다”는 질문이 있어요. 앞쪽이 OLAP, 뒤쪽이 마이닝의 자리입니다.</p>
+<h3>OLAP — 큐브를 돌려 보며 묻는다</h3>
+<p><b>정의:</b> <b>OLAP</b>(Online Analytical Processing, 온라인 분석 처리)은 데이터를 여러 차원으로 놓고 사용자가 보는 단위와 각도를 바꿔 가며 분석하는 방식입니다. <b>차원</b>은 지점, 기간, 메뉴처럼 나눠 볼 기준이고, 여러 차원으로 엮은 데이터 묶음을 <b>큐브</b>라고 부릅니다.</p>
+<p>2과목 <a href="2026-11-26-D052.html">D052</a>에서 이름을 만났으니 이번에는 숫자를 직접 따라가겠습니다. 연습용으로 만든 가상의 매출을 두 지점(강남·홍대), 두 분기, 두 메뉴로 나눴습니다. <b>먼저 예상해 보기:</b> 보는 방법을 바꾸면 전체 합계 230도 바뀔까요?</p>
+<div class="steps" data-title="매출 큐브를 다섯 가지로 다시 보기 (단위: 만 원)"><div class="step"><table class="tight"><tr><th>지점</th><th>분기</th><th>분식</th><th>음료</th></tr><tr class=""><td>강남</td><td>1Q</td><td>40</td><td>10</td></tr><tr class=""><td>강남</td><td>2Q</td><td>50</td><td>20</td></tr><tr class=""><td>홍대</td><td>1Q</td><td>30</td><td>20</td></tr><tr class=""><td>홍대</td><td>2Q</td><td>45</td><td>15</td></tr></table><p class="cap">처음 — 지점 · 분기 · 메뉴의 세 차원으로 나눈 매출입니다. 여덟 숫자를 모두 더하면 230입니다.</p></div><div class="step"><table class="tight"><tr><th>지점</th><th>분기</th><th>합계</th></tr><tr class="new"><td>강남</td><td>1Q</td><td>50</td></tr><tr class="new"><td>강남</td><td>2Q</td><td>70</td></tr><tr class="new"><td>홍대</td><td>1Q</td><td>50</td></tr><tr class="new"><td>홍대</td><td>2Q</td><td>60</td></tr></table><p class="cap">Roll-up — 메뉴 구분을 접어 더 큰 단위로 올라갑니다. 강남 1분기는 40 + 10 = 50. 숫자가 네 개로 줄어도 합계는 230 그대로입니다.</p></div><div class="step"><table class="tight"><tr><th>지점</th><th>분기</th><th>분식</th><th>음료</th></tr><tr class="hi"><td>강남</td><td>1Q</td><td>40</td><td>10</td></tr><tr class="hi"><td>강남</td><td>2Q</td><td>50</td><td>20</td></tr><tr class="hi"><td>홍대</td><td>1Q</td><td>30</td><td>20</td></tr><tr class="hi"><td>홍대</td><td>2Q</td><td>45</td><td>15</td></tr></table><p class="cap">Drill-down — 반대로 내려가 메뉴 구분을 다시 폅니다. 50이 왜 50인지, 분식 40과 음료 10이 보입니다.</p></div><div class="step"><table class="tight"><tr><th>지점</th><th>분기</th><th>분식</th><th>음료</th></tr><tr class="hi"><td>강남</td><td>1Q</td><td>40</td><td>10</td></tr><tr class="gone"><td>강남</td><td>2Q</td><td>50</td><td>20</td></tr><tr class="hi"><td>홍대</td><td>1Q</td><td>30</td><td>20</td></tr><tr class="gone"><td>홍대</td><td>2Q</td><td>45</td><td>15</td></tr></table><p class="cap">Slice — 분기 한 차원을 1분기로 고정합니다. 남은 네 숫자의 합은 40 + 10 + 30 + 20 = 100입니다.</p></div><div class="step"><table class="tight"><tr><th>지점</th><th>분기</th><th>분식</th></tr><tr class="hi"><td>강남</td><td>1Q</td><td>40</td></tr><tr class="hi"><td>강남</td><td>2Q</td><td>50</td></tr><tr class="gone"><td>홍대</td><td>1Q</td><td>30</td></tr><tr class="gone"><td>홍대</td><td>2Q</td><td>45</td></tr></table><p class="cap">Dice — 지점은 강남, 메뉴는 분식으로 두 차원에 조건을 겁니다. 작은 큐브가 남고 합은 40 + 50 = 90입니다.</p></div><div class="step"><table class="tight"><tr><th>분기</th><th>강남</th><th>홍대</th></tr><tr class="g1"><td>1Q</td><td>50</td><td>50</td></tr><tr class="g1"><td>2Q</td><td>70</td><td>60</td></tr></table><p class="cap">Pivot — 메뉴를 접은 합계표를 돌려 분기를 줄로, 지점을 칸으로 놓았습니다. 보는 방향만 바뀌고 숫자 50·50·70·60은 그대로입니다.</p></div></div>
+
+<p><b>Roll-up</b>은 자세한 것에서 요약으로 올라가고, <b>Drill-down</b>은 요약에서 자세한 것으로 내려갑니다. 월을 분기로 묶는 것도 Roll-up이고, 이번처럼 메뉴 구분을 접는 것도 Roll-up입니다. 둘은 같은 계단을 반대로 걷습니다.</p>
+<p><b>Slice</b>는 차원 하나를 값 하나로 고정해 한 면을 떼어 냅니다. <b>Dice</b>는 여러 차원에 조건을 걸어 작은 큐브를 떼어 냅니다. <b>Pivot</b>은 줄과 칸의 자리를 바꿔 보는 방향을 돌립니다. 앞의 둘은 볼 데이터를 줄이지만, Pivot은 줄이지 않습니다.</p>
+<p>두부 한 모를 생각해 보세요. 넓게 한 장 떠내면 Slice, 모서리에서 네모난 덩어리를 덜어 내면 Dice, 접시를 돌리면 Pivot입니다. 접시를 아무리 돌려도 두부는 늘지 않아요.</p>
+<div class="trap"><b>Translate는 OLAP 연산이 아닙니다.</b> 진짜 연산 사이에 그럴듯한 영어 단어로 끼어 세 번 출제됐습니다. 이름이 낯선지보다 <b>올라가기 · 내려가기 · 떼어 내기 · 돌리기</b> 중 무엇에 해당하는지 물어보세요. 번역은 그 어디에도 없습니다.</div>
+<h3>데이터 마이닝 — 데이터 속에서 규칙을 캔다</h3>
+<div class="duo"><div><p><b>정의:</b> <b>데이터 마이닝</b>(Data Mining)은 많은 데이터를 통계나 기계 학습으로 분석해, 숨어 있던 변수 사이의 관계나 되풀이되는 패턴을 찾아내는 기법입니다. ‘데이터베이스에서의 지식 발견’(KDD)이라는 말과 함께 쓰이기도 합니다.</p>
+<p>OLAP에서는 사람이 “비 오는 날 매출을 보자”라고 먼저 정합니다. 마이닝은 “비 오는 날에는 튀김과 따뜻한 국물이 함께 팔립니다”라는 규칙을 찾아내는 쪽입니다. 물론 어떤 자료를 넣고 결과가 쓸모 있는지 판단하는 일은 사람이 합니다.</p>
+<p>광산에 빗대면 OLAP은 지도에 표시한 곳을 파 보는 일이고, 마이닝은 탐지기를 들고 반응이 오는 곳을 찾는 일입니다. 삑 소리가 났다고 다 금은 아니에요. 병뚜껑도 꽤 자신 있게 울립니다.</p>
+<p>대표 방법은 세 가지입니다. <b>연관 규칙</b>은 함께 일어나는 일을 찾습니다. <b>분류</b>는 이름표가 붙은 과거 자료로 배워 새 대상을 정해진 무리에 넣습니다. <b>군집</b>은 이름표 없이 비슷한 것끼리 묶습니다. 묶인 뒤에 “아, 이쪽은 심야 손님이구나” 하고 사람이 해석해요.</p></div><figure><svg viewBox="0 0 360 250" font-family="sans-serif" role="img" aria-label="데이터 마이닝의 연관 규칙, 분류, 군집">
+<rect width="360" height="250" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">패턴을 찾는 세 가지 방법</text><rect x="14" y="38" width="332" height="58" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="64" y="72" font-size="15" font-weight="700" fill="#2a5db0" text-anchor="middle">연관 규칙</text><text x="126" y="63" font-size="14" fill="#333">떡볶이를 산 사람은</text><text x="126" y="83" font-size="14" fill="#333">음료도 자주 산다</text><rect x="14" y="106" width="332" height="58" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="64" y="140" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">분류</text><text x="126" y="131" font-size="14" fill="#333">알고 있는 이름표로 배워</text><text x="126" y="151" font-size="14" fill="#333">새 손님을 단골/일반으로</text><rect x="14" y="174" width="332" height="58" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="64" y="208" font-size="15" font-weight="700" fill="#9a5a00" text-anchor="middle">군집</text><text x="126" y="199" font-size="14" fill="#333">이름표 없이 비슷한</text><text x="126" y="219" font-size="14" fill="#333">손님끼리 묶어 본다</text>
+</svg><figcaption>분류와 군집의 차이는 이름표입니다. 분류는 정답 이름표가 있는 자료로 배우고, 군집은 이름표 없이 묶습니다.</figcaption></figure></div>
+
+
+<p>두 분석을 나란히 놓으면 ‘누가 먼저 가설을 가졌나’가 가장 큰 차이입니다.</p>
+<table><tr><th>비교</th><th>OLAP</th><th>데이터 마이닝</th></tr>
+<tr><td>시작점</td><td>사람이 정한 질문</td><td>패턴을 찾을 데이터와 목적</td></tr>
+<tr><td>하는 일</td><td>차원을 바꿔 집계하고 비교</td><td>관계·규칙·무리를 찾아 예측에도 활용</td></tr>
+<tr><td>3호점의 질문</td><td>강남의 1분기 분식 매출은 얼마인가?</td><td>무엇과 무엇이 함께 팔리는가?</td></tr></table>
+<div class="box"><b>시험에는 이렇게 나와요</b>OLAP은 연산이 아닌 이름을 고르게 합니다(3회). 마이닝은 ‘많은 데이터 · 변수 사이의 관계 · 일정한 패턴’을 보고 용어를 고르게 합니다(2회). 보기에는 디지털 트윈이나 Zigbee처럼 며칠 전에 배운 이름이 섞이니, 아는 이름이라고 반가워서 고르지 마세요.</div>
+<p><b>→ 이 장면의 결과물:</b> “비 오는 날에는 국물 세트를 앞에 놓자”는 결론을 얻었습니다. 그런데 분석표의 ‘amt’라는 칸이 세전 매출인지 세후인지 아무도 모릅니다. 데이터에도 설명이 필요합니다.</p>
+
+<h2>6. 장면 ⑥ 데이터의 이름표와 긴 보관 — 메타데이터와 그 이웃</h2>
+<div class="point"><b>핵심 한 줄</b> 메타데이터는 <b>데이터를 설명하는 데이터</b>이고, 디지털 아카이빙은 가치 있는 디지털 자료를 <b>오래 이용할 수 있게</b> 보존하는 일입니다.</div>
+<p>좋은 분석도 칸의 뜻을 모르면 다시 쓸 수 없습니다. 이번 장면에서는 데이터에 설명을 붙이고, 오래 남기고, 주인이 스스로 활용하고, 바깥 웹에서 모아 오는 네 가지 일을 만납니다.</p>
+<h3>메타데이터 — 값 말고 값의 설명</h3>
+<div class="duo"><div><p><b>정의:</b> <b>메타데이터</b>(Metadata)는 데이터의 이름, 형식, 의미, 출처 등을 설명하는 구조화된 데이터입니다. 음식 사진에서 음식 모습은 데이터이고, 찍은 시각과 기종은 메타데이터입니다. 메뉴 표에서는 4000이 데이터, ‘price는 0보다 큰 정수’가 메타데이터예요.</p>
+<p>데이터베이스의 표, 열, 권한에 관한 메타데이터는 <b>시스템 카탈로그</b>에 저장됩니다. 시스템 카탈로그는 자료 사전(데이터 사전)이라고도 부릅니다. 표를 만들거나 바꾸면 DBMS가 알아서 갱신합니다. 사용자는 조회할 수 있지만, 내용을 직접 고치는 방식으로 표를 관리하지 않습니다.</p>
+<p>모든 메타데이터가 카탈로그에 있는 것은 아닙니다. ‘활성 고객은 최근 90일 안에 주문한 사람’ 같은 업무상의 뜻은 별도의 용어집에 적기도 합니다. 카탈로그는 구조를 알고, 업무의 사연은 사람이 적어 줘야 합니다. 2년 전의 나는 이미 연락이 닿지 않거든요.</p></div><figure><svg viewBox="0 0 360 298" font-family="sans-serif" role="img" aria-label="데이터, 메타데이터, 시스템 카탈로그의 관계">
+<rect width="360" height="298" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">데이터와 데이터의 설명</text><rect x="14" y="38" width="332" height="66" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="26" y="60" font-size="14" font-weight="700" fill="#2a5db0">데이터</text><text x="180" y="88" font-size="17" font-weight="700" fill="#222" text-anchor="middle">1 · 떡볶이 · 4000</text><path d="M180 128 L180 107" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91g)"/><text x="192" y="122" font-size="14" fill="#333">설명한다</text><rect x="14" y="130" width="332" height="66" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="26" y="152" font-size="14" font-weight="700" fill="#9a5a00">메타데이터</text><text x="180" y="180" font-size="14.5" font-weight="700" fill="#222" text-anchor="middle">열 이름 price · 정수형 · 0보다 큼</text><path d="M180 220 L180 199" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91g)"/><text x="192" y="214" font-size="14" fill="#333">담고 있다</text><rect x="14" y="222" width="160" height="62" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="1.8"/><text x="94.0" y="249.0" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle">시스템 카탈로그</text><text x="94.0" y="268.0" font-size="13" fill="#222" text-anchor="middle">DBMS가 자동 기록</text><rect x="186" y="222" width="160" height="62" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="266.0" y="249.0" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">업무용 용어집</text><text x="266.0" y="268.0" font-size="13" fill="#222" text-anchor="middle">사람이 뜻을 적음</text>
+</svg><figcaption>4000이라는 숫자만으로는 가격인지 재고인지 모릅니다. 가운데 주황색 설명이 있어야 읽을 수 있습니다.</figcaption></figure></div>
+
+
+<div class="box"><b>직접 실행해 보기</b>상자 안 쿼리를 고친 뒤 실행 버튼을 누르면 브라우저 안의 PostgreSQL이 결과를 보여 줍니다. 상자마다 처음 데이터에서 새로 시작하므로 마음껏 망가뜨려도 됩니다. 오른쪽 아래 📋 예제 표에서 메뉴 표 전체를 볼 수 있습니다.</div>
+<script type="text/plain" class="sql-seed" data-db="d091">CREATE TABLE menu(menu_id int PRIMARY KEY, name text NOT NULL, price int CHECK (price > 0));
+INSERT INTO menu VALUES (1,'떡볶이',4000),(2,'순대',3500),(3,'튀김',3000);</script>
+<p><b>카탈로그 엿보기</b> — 우리는 menu 표만 만들었습니다. 그런데 표의 열 이름과 자료형을 적은 또 다른 표가 이미 채워져 있어요. 아래의 information_schema는 카탈로그 내용을 표준 모양으로 보여 주는 조회용 창입니다.</p>
+<div class="sql-run" data-db="d091" data-note="내가 넣은 적 없는 이 설명은 누가 채웠을까요? 몇 줄이 나올까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="5" spellcheck="false">SELECT column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_name = 'menu'
+ORDER BY ordinal_position;</textarea></div>
+<p>열이 세 개이니 세 줄이 나옵니다. menu_id와 name은 비워 둘 수 없어 NO, price는 비워 둘 수 있어 YES입니다. 방금 본 것은 떡볶이의 가격이 아니라 <b>가격이라는 칸에 관한 정보</b>, 곧 메타데이터입니다. 자세한 구조는 <a href="2026-11-17-D043.html">D043</a>에서 다시 볼 수 있어요.</p>
+<h3>디지털 아카이빙 — 오래 남기고 계속 읽는다</h3>
+<p><b>정의:</b> <b>디지털 아카이빙</b>(Digital Archiving)은 계속 보존할 가치가 있는 디지털 자료를 골라 변환·압축해 저장하고 데이터베이스로 정리해, 오랜 시간이 지나도 이용할 수 있게 관리하는 일입니다. 1호점 개장 날의 사진과 손으로 쓴 첫 메뉴판이 후보입니다.</p>
+<p>파일을 버리지 않는 것만으로는 부족합니다. 20년 뒤에는 그 파일을 여는 프로그램이 없을 수 있기 때문입니다. 그래서 오래 읽을 수 있는 형식으로 바꾸고 찾기 위한 설명도 붙입니다. 타임캡슐을 묻으면서 재생기까지 챙기는 셈이에요.</p>
+<p><b>백업</b>과는 목적이 다릅니다. 백업은 장애나 실수로 잃은 데이터를 <b>되돌리기 위한 사본</b>이고, 아카이빙은 가치가 있는 자료를 <b>오래 이용하기 위한 보존</b>입니다. 백업은 지난 것을 돌려 가며 지우기도 하지만, 아카이빙은 오래된 것일수록 귀할 수 있습니다.</p>
+<table><tr><th>구분</th><th>왜 두나</th><th>3호점의 예</th></tr>
+<tr><td>운영 데이터</td><td>지금 서비스를 하기 위해</td><td>오늘의 메뉴와 주문</td></tr>
+<tr><td>백업</td><td>장애 뒤에 되돌리기 위해</td><td>어젯밤 주문 DB의 사본</td></tr>
+<tr><td>아카이빙</td><td>가치 있는 자료를 오래 이용하기 위해</td><td>개장 날 사진과 첫 메뉴판</td></tr></table>
+<h3>마이 데이터 — 내 정보의 쓰임을 내가 정한다</h3>
+<div class="duo"><div><p><b>정의:</b> <b>마이 데이터</b>(My Data)는 개인이 자기 정보의 관리와 활용을 주도하는 방식입니다. 기관이 가진 내 정보를 내가 받아 보거나, 내가 고른 다른 서비스에 넘기도록 정할 수 있습니다. 여기서 정보의 주인인 개인을 <b>정보 주체</b>라고 부릅니다.</p>
+<p>핵심은 데이터가 어디에 있느냐가 아니라 <b>누가 결정하느냐</b>입니다. 기관이 내 정보를 많이 모아 분석하는 것만으로는 마이 데이터가 아니에요. 대상 분야와 절차는 제도에 따라 달라지므로, 실제로 이용할 때는 정부의 최신 안내를 확인하세요.</p></div><figure><svg viewBox="0 0 360 218" font-family="sans-serif" role="img" aria-label="마이 데이터에서 정보 주체의 역할">
+<rect width="360" height="218" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">누가 허락하는가</text><rect x="110" y="40" width="140" height="52" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="1.8"/><text x="180.0" y="62.0" font-size="14" font-weight="700" fill="#6a3d9a" text-anchor="middle">정보 주체(본인)</text><text x="180.0" y="81.0" font-size="13" fill="#222" text-anchor="middle">내려받기 · 제공 결정</text><rect x="14" y="150" width="130" height="50" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="79.0" y="171.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">내 정보를 가진</text><text x="79.0" y="190.0" font-size="14" fill="#222" text-anchor="middle">기관</text><rect x="216" y="150" width="130" height="50" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="1.8"/><text x="281.0" y="171.0" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">내가 고른</text><text x="281.0" y="190.0" font-size="14" fill="#222" text-anchor="middle">다른 서비스</text><path d="M110 80 L70 146" stroke="#6a3d9a" stroke-width="2" fill="none" marker-end="url(#d91h)"/><text x="14" y="116" font-size="14" font-weight="700" fill="#6a3d9a">요구한다</text><path d="M144 175 L213 175" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91h)"/><text x="179" y="166" font-size="14" fill="#222" text-anchor="middle">제공</text>
+</svg><figcaption>화살표의 출발점이 본인이라는 것이 핵심입니다. 기관끼리 알아서 주고받는 그림이 아닙니다.</figcaption></figure></div>
+
+
+<h3>스크래파이 — 웹에서 모아 오는 파이썬 도구</h3>
+<p><b>스크래파이</b>(Scrapy)는 웹 페이지를 돌아다니며 필요한 내용을 뽑아 구조화된 데이터로 모으는 <b>파이썬 기반 웹 크롤링 프레임워크</b>입니다. 앞의 척와는 우리 서버들의 로그를, 스크래파이는 웹 페이지를 수집합니다. 시험에서는 두 번 오답 보기로 나왔습니다.</p>
+<p><b>→ 이 장면의 결과물:</b> 칸의 뜻을 찾을 수 있고, 첫 메뉴판도 오래 남게 됐습니다. 그런데 방금 카탈로그를 “DBMS가 알아서” 갱신한다고 했죠. 뒤에서 조용히 일하던 이 DBMS는 정확히 무엇을 책임질까요?</p>
+
+<h2>7. 장면 ⑦ 아무나 창고에 들어가지 못하게 — 데이터베이스 관리기능</h2>
+<div class="point"><b>핵심 한 줄</b> DBMS는 데이터의 <b>구조를 정의하고, 내용을 조작하고, 정확성과 안전을 제어</b>하는 소프트웨어입니다.</div>
+<p>지금까지는 데이터를 어디에 두고 어떻게 읽을지 살폈습니다. 여러 직원이 함께 쓰기 시작하면 규칙이 필요합니다. 누구는 볼 수만 있어야 하고, 음수 가격은 막아야 하며, 수정하다 멈춘 일은 되돌려야 합니다.</p>
+<h3>DBMS — 데이터와 프로그램 사이의 관리자</h3>
+<p><b>정의:</b> <b>DBMS</b>(Database Management System, 데이터베이스 관리 시스템)는 사용자와 데이터베이스 사이에서 데이터를 만들고, 쓰고, 지키도록 관리하는 소프트웨어입니다. 데이터베이스는 저장된 데이터의 모음이고, DBMS는 그것을 다루는 프로그램입니다.</p>
+<p>DBMS가 없으면 프로그램마다 데이터 파일을 직접 열어야 합니다. 주문 앱과 정산 앱이 같은 가격을 따로 저장하고, 한쪽만 고쳐 값이 어긋나기 쉬워요. 파일 구조를 바꾸면 그 파일을 읽던 프로그램도 함께 고쳐야 합니다.</p>
+<p>DBMS를 거치면 중복을 줄이고, 저장 구조가 바뀌어도 프로그램에 미치는 영향을 줄일 수 있습니다. 이 성질이 2과목에서 배운 <b>데이터 독립성</b>입니다. 대가로 제품 비용과 운영 지식이 필요하고, 백업과 회복도 복잡해집니다. 비서가 유능하면 비서를 챙길 일도 생깁니다.</p>
+<h3>정의 · 조작 · 제어 — 세 가지 필수 기능</h3>
+<div class="duo"><div><p><b>정의 기능</b>은 데이터베이스의 구조를 정하는 기능입니다. 어떤 표가 있고, 열은 어떤 형식이며, 어떤 제약을 지켜야 하는지 명시합니다. SQL에서는 표를 만드는 CREATE, 바꾸는 ALTER 같은 <b>DDL</b>(데이터 정의어)이 여기에 대응합니다.</p>
+<p><b>조작 기능</b>은 사용자가 데이터를 찾고, 넣고, 고치고, 지울 수 있게 방법을 제공하는 기능입니다. SELECT, INSERT, UPDATE, DELETE 같은 <b>DML</b>(데이터 조작어)로 요청합니다. 표의 모양을 만드는 것이 정의라면, 그 안의 내용을 다루는 것이 조작입니다.</p>
+<p><b>제어 기능</b>은 여러 사람이 함께 써도 데이터가 정확하고 안전하게 유지되도록 지키는 기능입니다. <b>무결성</b> 유지, <b>보안</b>과 권한 검사, <b>동시성 제어</b>가 핵심이에요. 권한을 주고 거두는 GRANT와 REVOKE 같은 <b>DCL</b>(데이터 제어어)이 대표적으로 대응합니다.</p></div><figure><svg viewBox="0 0 360 336" font-family="sans-serif" role="img" aria-label="DBMS의 정의, 조작, 제어 기능">
+<rect width="360" height="336" rx="12" fill="#f7f7f4"/>
+<defs><marker id="d91i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">DBMS의 세 가지 필수 기능</text><rect x="14" y="38" width="332" height="34" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="180.0" y="60.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">사용자 · 응용 프로그램</text><path d="M180 72 L180 90" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91i)"/><rect x="14" y="92" width="332" height="176" rx="8" fill="#ffffff" stroke="#6a3d9a" stroke-width="2"/><text x="180" y="112" font-size="14.5" font-weight="700" fill="#6a3d9a" text-anchor="middle">DBMS</text><rect x="20" y="122" width="98" height="136" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="69.0" y="146" font-size="17" font-weight="700" fill="#2a5db0" text-anchor="middle">정의</text><text x="69.0" y="174" font-size="13" fill="#222" text-anchor="middle">구조와 제약을</text><text x="69.0" y="193" font-size="13" fill="#222" text-anchor="middle">정한다</text><rect x="34" y="212" width="70" height="32" rx="5" fill="#fff" stroke="#2a5db0" stroke-width="1.4"/><text x="69.0" y="233" font-size="14" font-weight="700" fill="#2a5db0" text-anchor="middle">DDL</text><rect x="124" y="122" width="98" height="136" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="173.0" y="146" font-size="17" font-weight="700" fill="#2f7d4a" text-anchor="middle">조작</text><text x="173.0" y="174" font-size="13" fill="#222" text-anchor="middle">찾고 넣고</text><text x="173.0" y="193" font-size="13" fill="#222" text-anchor="middle">고치고 지운다</text><rect x="138" y="212" width="70" height="32" rx="5" fill="#fff" stroke="#2f7d4a" stroke-width="1.4"/><text x="173.0" y="233" font-size="14" font-weight="700" fill="#2f7d4a" text-anchor="middle">DML</text><rect x="228" y="122" width="112" height="136" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="284.0" y="146" font-size="17" font-weight="700" fill="#9a5a00" text-anchor="middle">제어</text><text x="284.0" y="174" font-size="13" fill="#222" text-anchor="middle">정확·안전하게</text><text x="284.0" y="193" font-size="13" fill="#222" text-anchor="middle">지킨다</text><rect x="242" y="212" width="84" height="32" rx="5" fill="#fff" stroke="#9a5a00" stroke-width="1.4"/><text x="284.0" y="233" font-size="14" font-weight="700" fill="#9a5a00" text-anchor="middle">DCL 등</text><path d="M180 268 L180 286" stroke="#555" stroke-width="2" fill="none" marker-end="url(#d91i)"/><rect x="14" y="288" width="332" height="34" rx="8" fill="#ececec" stroke="#444" stroke-width="1.8"/><text x="180.0" y="310.0" font-size="14" font-weight="700" fill="#444" text-anchor="middle">저장된 데이터 + 시스템 카탈로그</text>
+</svg><figcaption>프로그램은 데이터 파일을 직접 만지지 않고 반드시 가운데 DBMS를 거칩니다.</figcaption></figure></div>
+
+
+<p>이 대응은 큰 틀입니다. 예를 들어 ‘가격은 0보다 커야 한다’는 제약은 <b>DDL로 적고</b>, 데이터가 들어올 때마다 <b>제어 기능이 지킵니다</b>. 규칙을 적는 일과 지키는 일을 나눠 생각하면 헷갈리지 않습니다.</p>
+<h3>제어 기능을 직접 건드려 보기</h3>
+<p>놀이공원 운영실에 견주면 권한은 입장 팔찌, 동시성 제어는 한 줄 서기, 무결성은 키 재는 막대입니다. 막대에 “오늘 생일이에요”라고 말해도 키는 자라지 않습니다. DBMS도 사정을 들어 주지 않아요. 네 상자로 확인해 봅시다.</p>
+<p><b>권한 주기</b> — GRANT는 정해진 권한을 사용자나 역할에 부여합니다. 여기서는 staff에게 메뉴를 <b>조회할 권한만</b> 줍니다. 결과 표에 SELECT 한 줄이 나타나면, 이 역할은 menu 표를 읽을 수 있지만 고칠 권한은 받지 않은 상태입니다.</p>
+<div class="sql-run" data-db="d091" data-note="권한 목록에는 몇 줄이 나올까요? UPDATE도 보일까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="6" spellcheck="false">CREATE ROLE staff;
+GRANT SELECT ON menu TO staff;
+SELECT grantee, privilege_type
+FROM information_schema.role_table_grants
+WHERE table_name = 'menu' AND grantee = 'staff';</textarea></div>
+<p><b>권한 거두기</b> — REVOKE는 부여한 권한을 회수합니다. 아르바이트가 끝난 직원의 권한은 추억으로 남겨 둘 이유가 없습니다. 같은 권한을 준 다음 바로 거두고, 남은 줄 수를 셉니다.</p>
+<div class="sql-run" data-db="d091" data-note="회수하면 줄이 사라질까요, ‘권한 없음’이라는 줄이 남을까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="7" spellcheck="false">CREATE ROLE staff;
+GRANT SELECT ON menu TO staff;
+REVOKE SELECT ON menu FROM staff;
+SELECT count(*) AS 남은_권한
+FROM information_schema.role_table_grants
+WHERE table_name = 'menu' AND grantee = 'staff';</textarea></div>
+<p>결과는 0입니다. 권한이 카탈로그에 기록되고, 회수하면 그 기록도 사라진다는 것을 볼 수 있습니다. 앞 장면의 메타데이터가 여기서는 문지기의 명단으로 쓰였습니다.</p>
+<p><b>무결성 지키기</b> — <b>무결성</b>은 데이터가 정해진 규칙에 맞고 정확한 상태를 말합니다. 아래 쿼리는 일부러 어묵 가격에 −500을 넣습니다. <b>오류가 나는 것이 성공</b>인 상자입니다.</p>
+<div class="sql-run" data-db="d091" data-note="응용 프로그램이 검사를 빼먹었다면, 누가 이 가격을 막을까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="2" spellcheck="false">INSERT INTO menu VALUES (4,'어묵',-500);</textarea></div>
+<p>menu_price_check라는 제약을 어겼다는 메시지가 나옵니다. 앱 화면에서 검사를 빠뜨려도 DBMS가 마지막에 막아 줍니다. 손님에게 500원을 드리며 어묵을 파는 행사는 이렇게 시작 전에 끝났습니다.</p>
+<p><b>작업 되돌리기</b> — BEGIN으로 작업을 시작하고, 확정하기 전에 ROLLBACK하면 그 작업의 변경이 취소됩니다. 떡볶이 가격을 500원 올렸다가 마음을 바꿔 보겠습니다.</p>
+<div class="sql-run" data-db="d091" data-note="마지막 조회에서 떡볶이는 4500원일까요, 4000원일까요?"><div class="sql-head">💻 직접 실행해 보기 — 결과를 예상한 뒤 <b>▶ 실행</b>, 쿼리를 고쳐서 다시 실행해도 돼요</div><textarea rows="5" spellcheck="false">BEGIN;
+UPDATE menu SET price = price + 500 WHERE menu_id = 1;
+ROLLBACK;
+SELECT price FROM menu WHERE menu_id = 1;</textarea></div>
+<p>결과는 처음 가격인 4000입니다. 되돌릴 수 있는 까닭은 DBMS가 확정 전의 작업을 구별해 관리하기 때문입니다. 이 생각을 갑작스러운 정전까지 넓힌 것이 회복입니다.</p>
+<h3>회복 — 믿을 수 있던 상태로 돌아가기</h3>
+<div class="duo"><div><p><b>정의:</b> <b>회복</b>(Recovery)은 장애가 났을 때 데이터베이스를 장애 전의 일관된 상태로 되돌리는 기능입니다. DBMS는 변경 내용을 <b>로그</b>에 남겨 두었다가 이용합니다. 앱의 접속 기록도 로그라고 부르지만, 여기의 로그는 데이터 변경을 되짚기 위한 기록입니다.</p>
+<p>장애 전에 확정된 변경은 로그를 보고 <b>다시 반영</b>(REDO)하고, 끝나지 않은 변경은 <b>취소</b>(UNDO)합니다. <b>체크포인트</b>는 어디까지 반영했는지 표시해 두는 지점이라, 로그를 맨 처음부터 살피는 수고를 줄여 줍니다. 구체적인 판정은 <a href="2026-11-27-D053.html">D053</a>에서 다뤘습니다.</p>
+<p>서버 백업과 DB 회복은 막아 주는 층이 다릅니다. 갑자기 꺼졌지만 디스크가 멀쩡하면 로그로 회복할 수 있습니다. 디스크까지 잃었다면 <a href="2027-01-02-D089.html">D089</a>의 백업본이 먼저 필요합니다. 둘은 서로의 대타가 아니라 함께 뛰는 선수예요.</p></div><figure><svg viewBox="0 0 360 260" font-family="sans-serif" role="img" aria-label="작업 취소, 로그 회복, 백업 복원의 구분">
+<rect width="360" height="260" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">무엇이 망가졌나에 따라 다른 도구</text><rect x="14" y="38" width="332" height="62" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="26" y="62" font-size="14" font-weight="700" fill="#333">작업 하나가 중간에 실패</text><text x="26" y="84" font-size="14.5" font-weight="700" fill="#2a5db0">ROLLBACK</text><text x="146" y="84" font-size="14" fill="#333">그 작업만 되돌린다</text><rect x="14" y="110" width="332" height="62" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="26" y="134" font-size="14" font-weight="700" fill="#333">DB가 갑자기 꺼졌다</text><text x="26" y="156" font-size="14.5" font-weight="700" fill="#2f7d4a">로그로 회복</text><text x="146" y="156" font-size="14" fill="#333">끝난 건 다시, 덜 된 건 취소</text><rect x="14" y="182" width="332" height="62" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="26" y="206" font-size="14" font-weight="700" fill="#333">디스크째 잃었다</text><text x="26" y="228" font-size="14.5" font-weight="700" fill="#9a5a00">백업본에서 복원</text><text x="146" y="228" font-size="14" fill="#333">사본을 먼저 되살린다</text>
+</svg><figcaption>아래로 갈수록 피해가 큽니다. 마지막 경우에는 백업본을 되살린 뒤 남아 있는 로그로 그 이후를 따라잡기도 합니다.</figcaption></figure></div>
+
+
+<div class="box"><b>시험에는 이렇게 나와요</b>옛 기사 문제에는 DBMS 필수 기능의 설명을 주고 이름을 고르게 하는 유형이 거듭 나왔습니다. <b>구조와 제약을 명시</b>하면 정의, <b>검색·삽입·갱신·삭제의 수단</b>이면 조작, <b>무결성·보안·동시 사용</b>이면 제어입니다. ‘사용자가 시스템 카탈로그를 직접 갱신한다’는 문장도 틀린 설명으로 여러 번 쓰였습니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 창고에 문지기와 규칙이 생겼습니다. 그런데 1호점의 ‘활성’과 2호점의 ‘정상’이 같은 뜻인지 DBMS는 모릅니다. 이것은 사람들이 먼저 약속해야 합니다.</p>
+
+<h2>8. 장면 ⑧ 모두 같은 말을 쓰기로 했다 — 데이터 표준화</h2>
+<div class="point"><b>핵심 한 줄</b> 데이터 표준화는 조직이 쓰는 데이터의 <b>용어 · 도메인 · 코드 · 이름 짓는 규칙</b>을 하나로 맞추는 일입니다.</div>
+<p>DBMS는 적어 준 규칙을 성실하게 지킵니다. 그러나 서로 다른 시스템이 다른 규칙을 적었다면, 각자 성실하게 어긋납니다. 장면 ④의 통합이 매번 고생스러웠던 이유가 여기에 있습니다.</p>
+<h3>데이터 표준화 — 저장하기 전에 뜻부터 맞추기</h3>
+<p><b>정의:</b> <b>데이터 표준화</b>는 시스템마다 다르게 쓰던 데이터의 명칭, 뜻, 형식, 값의 표현을 공통 원칙으로 통일하는 일입니다. 같은 데이터는 같은 이름과 형식으로 부르게 해서 품질을 높이고, 시스템 사이의 교환과 통합을 쉽게 합니다.</p>
+<p>요리법에 ‘물 한 컵’이라고만 적혀 있다고 해 보세요. 누구는 종이컵을, 누구는 커다란 머그컵을 듭니다. 레시피는 하나인데 국과 찌개가 동시에 나와요. 계량컵을 정하는 일이 표준화이고, 그 컵으로 실제로 끓였는지 확인하는 일은 품질 관리입니다.</p>
+<h3>네 가지 약속 — 용어 · 도메인 · 코드 · 명명 규칙</h3>
+<div class="duo"><div><p><b>표준 용어</b>는 업무에서 쓰는 말과 그 뜻을 하나로 정한 것입니다. 손님, 회원, 고객이 모두 같은 대상을 가리킨다면 ‘고객’으로 쓰기로 정합니다. 반대로 뜻이 다르면 이름도 나눠야 합니다. 가입만 한 사람과 주문한 사람을 뭉뚱그리면 또 다른 혼란이 생깁니다.</p>
+<p><b>표준 도메인</b>은 같은 성격의 값에 쓰는 자료형, 길이, 허용 범위를 맞춘 것입니다. 날짜는 모두 ‘YYYY-MM-DD’, 금액은 0 이상의 정수처럼 정합니다. 2과목의 <b>도메인</b>은 속성이 가질 수 있는 값의 집합이었죠. 그 생각을 조직 전체의 약속으로 넓혔습니다.</p>
+<p><b>표준 코드</b>는 정해진 항목을 나타내는 값과 그 뜻을 통일한 것입니다. 활성 고객을 어디서는 A, 어디서는 1로 쓰면 합칠 때마다 번역표가 필요합니다. 한쪽의 1이 ‘활성’이고 다른 쪽의 1이 ‘탈퇴’라면, 할인 쿠폰은 아주 엉뚱한 분께 도착합니다.</p>
+<p><b>명명 규칙</b>은 표와 열의 이름을 짓는 방법입니다. 고객 번호는 어디서나 cust_no로 쓴다면 이름만 보고도 이어 볼 수 있습니다. 용어가 <b>업무에서 무엇이라고 부를지</b>를 정한다면, 명명 규칙은 그 말을 <b>시스템 이름으로 어떻게 옮길지</b>를 정합니다.</p></div><figure><svg viewBox="0 0 360 236" font-family="sans-serif" role="img" aria-label="데이터 표준화의 용어, 도메인, 코드, 명명 규칙">
+<rect width="360" height="236" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">고객 자료를 맞추는 네 가지 약속</text><rect x="14" y="38" width="162" height="86" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="95" y="62" font-size="15" font-weight="700" fill="#2a5db0" text-anchor="middle">표준 용어</text><text x="95" y="87" font-size="14" fill="#222" text-anchor="middle">손님·회원·고객</text><text x="95" y="109" font-size="14" font-weight="700" fill="#222" text-anchor="middle">→ ‘고객’</text><rect x="184" y="38" width="162" height="86" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="265" y="62" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">표준 도메인</text><text x="265" y="87" font-size="14" fill="#222" text-anchor="middle">날짜는 모두</text><text x="265" y="109" font-size="14" font-weight="700" fill="#222" text-anchor="middle">YYYY-MM-DD</text><rect x="14" y="134" width="162" height="86" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="95" y="158" font-size="15" font-weight="700" fill="#9a5a00" text-anchor="middle">표준 코드</text><text x="95" y="183" font-size="14" fill="#222" text-anchor="middle">활성은 A</text><text x="95" y="205" font-size="14" font-weight="700" fill="#222" text-anchor="middle">휴면은 D</text><rect x="184" y="134" width="162" height="86" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="2"/><text x="265" y="158" font-size="15" font-weight="700" fill="#6a3d9a" text-anchor="middle">명명 규칙</text><text x="265" y="183" font-size="14" fill="#222" text-anchor="middle">고객 번호 열은</text><text x="265" y="205" font-size="14" font-weight="700" fill="#222" text-anchor="middle">cust_no</text>
+</svg><figcaption>표준 이름과 코드값은 이 가게가 정했다고 가정한 예입니다. 중요한 것은 값 자체보다 모두 같은 약속을 쓴다는 점입니다.</figcaption></figure></div>
+
+
+<p>네 약속을 적용하면 두 지점의 자료가 어떻게 달라지는지 보겠습니다. 뜻과 형식이 맞으니 그대로 합칠 수 있습니다.</p>
+<table><tr><th>항목</th><th>맞추기 전(1호점 / 2호점)</th><th>맞춘 뒤</th></tr>
+<tr><td>부르는 말</td><td>회원 / 손님</td><td>고객</td></tr>
+<tr><td>가입일</td><td>27.1.4 / 20270104</td><td>2027-01-04</td></tr>
+<tr><td>활성 상태</td><td>1 / 정상</td><td>A</td></tr>
+<tr><td>번호 열 이름</td><td>mem_id / guestNum</td><td>cust_no</td></tr></table>
+<p>문서만 만들고 끝나면 곧 옛날로 돌아갑니다. 표준을 정하고 고치는 담당자를 두고, 새 표가 표준을 따랐는지 확인해야 합니다. 정한 용어와 도메인은 메타데이터로 관리하면 찾기 쉽습니다. 규칙 문서의 이름이 ‘최종_진짜최종’이라면 문서부터 표준화할 때입니다.</p>
+<div class="trap"><b>데이터 표준화와 정규화는 다른 일입니다.</b> 정규화는 한 데이터베이스 안에서 중복과 이상 현상을 줄이도록 표를 나누는 설계 과정이고, 표준화는 여러 시스템이 같은 이름과 형식을 쓰게 하는 약속입니다. ‘표준’과 ‘정규’가 둘 다 반듯해 보여도 하는 일은 다릅니다.</div>
+<p><b>→ 이 장면의 결과물:</b> 두 지점의 고객 자료를 같은 기준으로 합칠 수 있게 됐습니다. 이 표준이 있어야 웨어하우스의 통합도, 다른 서비스와의 데이터 교환도 매끄럽습니다.</p>
+
+<h2>마무리 — 헷갈리는 짝과 D1 전체 정리</h2>
+<div class="point"><b>핵심 한 줄</b> 이름이 비슷하면 <b>무엇을 맡는가</b>를 묻고, 하는 일이 비슷하면 <b>왜 하는가</b>를 물어보세요.</div>
+<p>여덟 장면을 지났으니 짝을 갈라 보겠습니다. 오른쪽 칸을 가린 채 질문에 답하고, 막히는 줄의 장면으로 돌아가면 됩니다.</p>
+<table><tr><th>헷갈리는 짝</th><th>가르는 질문</th><th>답</th></tr>
+<tr><td>HDFS / MapReduce</td><td>담는가, 계산하는가?</td><td>HDFS는 저장, MapReduce는 처리</td></tr>
+<tr><td>스쿱 / 척와</td><td>표에서 오는가, 로그에서 오는가?</td><td>스쿱은 관계형 DB, 척와는 비정형 로그</td></tr>
+<tr><td>HDFS / HBase</td><td>파일 시스템인가, 데이터베이스인가?</td><td>HBase가 데이터베이스</td></tr>
+<tr><td>ACID / BASE</td><td>잠깐 달라도 되는 값인가?</td><td>안 되면 ACID, 되면 BASE도 가능</td></tr>
+<tr><td>웨어하우스 / 마트</td><td>회사 전체인가, 한 부서인가?</td><td>마트가 부분</td></tr>
+<tr><td>OLTP / OLAP</td><td>거래를 처리하나, 분석하나?</td><td>T는 거래(Transaction), A는 분석(Analytical)</td></tr>
+<tr><td>OLAP / 마이닝</td><td>무엇을 볼지 사람이 정했나?</td><td>정했으면 OLAP, 패턴을 찾으면 마이닝</td></tr>
+<tr><td>백업 / 아카이빙</td><td>되돌리려는가, 오래 이용하려는가?</td><td>백업은 복구, 아카이빙은 보존</td></tr>
+<tr><td>정의 / 조작 / 제어</td><td>구조인가, 내용인가, 규칙 지키기인가?</td><td>차례대로 DDL, DML, DCL이 대표</td></tr></table>
+<p>오늘의 장면을 한 번 더 꿰어 봅니다. 앞 장면의 결과가 다음 장면의 고민이 됐던 흐름을 떠올려 보세요.</p>
+<table><tr><th>장면 · 하는 일</th><th>시험 개념</th><th>결과물</th></tr>
+<tr><td>① 부담 알아보기</td><td>빅데이터 3V, 정형·반정형·비정형</td><td>한 대로 어려운 이유</td></tr>
+<tr><td>② 나눠 담고 세기</td><td>HDFS, 척와, 스쿱, MapReduce, 생태계</td><td>메뉴별 집계</td></tr>
+<tr><td>③ 틀 없이 담기</td><td>NoSQL, BASE, 네 유형</td><td>후기 저장소</td></tr>
+<tr><td>④ 분석용으로 쌓기</td><td>웨어하우스, ETL, 마트</td><td>같은 기준의 매출 이력</td></tr>
+<tr><td>⑤ 묻고 캐내기</td><td>OLAP 연산, 데이터 마이닝</td><td>비 오는 날의 국물 세트</td></tr>
+<tr><td>⑥ 설명하고 남기기</td><td>메타데이터, 아카이빙, 마이 데이터, 스크래파이</td><td>칸의 뜻과 오래갈 기록</td></tr>
+<tr><td>⑦ 지키기</td><td>DBMS 정의·조작·제어, 회복</td><td>권한과 제약</td></tr>
+<tr><td>⑧ 말 맞추기</td><td>용어, 도메인, 코드, 명명 규칙</td><td>합칠 수 있는 고객 자료</td></tr></table>
+<h3>D1을 마치며</h3>
+<div class="duo"><div><p>이것으로 4과목 첫 단원 <b>D1 정보시스템 구축관리</b>의 새 진도를 마칩니다. 12월 30일에 케이블을 꽂는 일로 시작해, 오늘은 그 위를 흐르는 데이터의 말까지 맞췄습니다. 야시장은 이제 노점보다 서버가 많은 곳이 되었어요.</p></div><figure><svg viewBox="0 0 360 326" font-family="sans-serif" role="img" aria-label="D1 단원의 다섯 날 주제 지도">
+<rect width="360" height="326" rx="12" fill="#f7f7f4"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="#222" text-anchor="middle">D1에서 지은 것, 아래에서 위로</text><rect x="14" y="38" width="332" height="48" rx="8" fill="#f1e9fa" stroke="#6a3d9a" stroke-width="2"/><text x="48" y="68" font-size="15" font-weight="700" fill="#6a3d9a" text-anchor="middle">1/4</text><text x="88" y="58" font-size="14.5" font-weight="700" fill="#6a3d9a">데이터</text><text x="88" y="77" font-size="13.5" fill="#333">하둡 · NoSQL · 웨어하우스 · 표준화</text><rect x="14" y="94" width="332" height="48" rx="8" fill="#fff4e0" stroke="#9a5a00" stroke-width="2"/><text x="48" y="124" font-size="15" font-weight="700" fill="#9a5a00" text-anchor="middle">1/2</text><text x="88" y="114" font-size="14.5" font-weight="700" fill="#9a5a00">서버</text><text x="88" y="133" font-size="13.5" fill="#333">클라우드 · 저장장치 · RAID · 백업</text><rect x="14" y="150" width="332" height="48" rx="8" fill="#e9f6ec" stroke="#2f7d4a" stroke-width="2"/><text x="48" y="180" font-size="15" font-weight="700" fill="#2f7d4a" text-anchor="middle">1/1</text><text x="88" y="170" font-size="14.5" font-weight="700" fill="#2f7d4a">소프트웨어</text><text x="88" y="189" font-size="13.5" fill="#333">블록체인 · 서비스 쪼개기</text><rect x="14" y="206" width="332" height="48" rx="8" fill="#e6efff" stroke="#2a5db0" stroke-width="2"/><text x="48" y="236" font-size="15" font-weight="700" fill="#2a5db0" text-anchor="middle">12/31</text><text x="88" y="226" font-size="14.5" font-weight="700" fill="#2a5db0">네트워크 신기술</text><text x="88" y="245" font-size="13.5" fill="#333">SDN · 근거리 무선</text><rect x="14" y="262" width="332" height="48" rx="8" fill="#ececec" stroke="#444" stroke-width="2"/><text x="48" y="292" font-size="15" font-weight="700" fill="#444" text-anchor="middle">12/30</text><text x="88" y="282" font-size="14.5" font-weight="700" fill="#444">네트워크 장비</text><text x="88" y="301" font-size="13.5" fill="#333">스위치 · 라우터 · 광전송</text>
+</svg><figcaption>날짜별로 배운 층입니다. 실제 시스템이 꼭 이 순서로 쌓이는 것은 아니고, 복습할 위치를 찾는 지도입니다.</figcaption></figure></div>
+
+
+<p>기억이 흐릿한 층이 있으면 그 날로 바로 돌아가세요. <a href="2026-12-30-D086.html">D086 네트워크 장비</a> · <a href="2026-12-31-D087.html">D087 네트워크 신기술</a> · <a href="2027-01-01-D088.html">D088 소프트웨어 신기술</a> · <a href="2027-01-02-D089.html">D089 서버</a>입니다.</p>
+<div class="box"><b>내일 이야기</b>지금까지는 시스템을 <b>짓는 법</b>이었습니다. 내일부터 D2에서는 그 시스템을 처음부터 <b>안전하게 만드는 법</b>을 배웁니다. 문을 다 지은 뒤 자물쇠를 고민하는 것보다 도면에 자물쇠를 그려 넣는 편이 싸거든요.</div>
+<p>지난 범위에서 오늘 다시 볼 오답은 없습니다. 바로 확인 문제로 갑니다.</p>
+
+<h2>확인 문제</h2>
+<p>1~3번은 오늘 범위, 4~5번은 지난 범위입니다. 본문을 덮고 풀어 보세요. 정답과 해설은 답을 받은 뒤 붙습니다.</p>
+<ol class="quiz">
+<li>달무리 야시장 3호점 데이터팀이 세 가지 일을 한다. (가) 매장 주문 시스템의 관계형 DB에 쌓인 주문 테이블을 하둡 저장소로 옮긴다. (나) 여러 서버에 흩어진 앱 로그 파일을 한곳으로 모은다. (다) 모인 대용량 파일을 여러 대가 나눠 병렬로 집계한다. (가)·(나)·(다)에 알맞은 기술을 차례대로 짝지은 것은?<label class="opt"><input type="radio" name="D091-q1" value="1">① Chukwa – Sqoop – MapReduce</label><label class="opt"><input type="radio" name="D091-q1" value="2">② Sqoop – Chukwa – MapReduce</label><label class="opt"><input type="radio" name="D091-q1" value="3">③ Sqoop – MapReduce – Chukwa</label><label class="opt"><input type="radio" name="D091-q1" value="4">④ HBase – Sqoop – HDFS</label></li>
+<li>상품마다 항목이 제각각인 후기를 JSON 모양 그대로 저장하고, 손님이 늘면 서버를 더 붙여 처리량을 키우려 한다. 이런 요구에 쓰는 NoSQL 계열 DBMS의 일반적인 특성으로 <b>옳지 않은</b> 것은?<label class="opt"><input type="radio" name="D091-q2" value="1">① 테이블 스키마를 미리 고정하지 않고도 데이터를 넣을 수 있다</label><label class="opt"><input type="radio" name="D091-q2" value="2">② 서버를 추가해 처리량을 늘리는 수평 확장에 맞춰 설계된다</label><label class="opt"><input type="radio" name="D091-q2" value="3">③ 어느 시점에는 복제본끼리 값이 다를 수 있지만 시간이 지나면 일치하는 결과적 일관성을 허용한다</label><label class="opt"><input type="radio" name="D091-q2" value="4">④ 여러 테이블을 조인하는 연산과 엄격한 ACID 보장을 모든 처리의 기본 전제로 삼는다</label></li>
+<li>달무리 야시장의 지점·분기·메뉴별 매출 큐브를 분석하면서 쓰는 연산 이름으로 <b>적절하지 않은</b> 것은?<label class="opt"><input type="radio" name="D091-q3" value="1">① Translate</label><label class="opt"><input type="radio" name="D091-q3" value="2">② Slice</label><label class="opt"><input type="radio" name="D091-q3" value="3">③ Pivot</label><label class="opt"><input type="radio" name="D091-q3" value="4">④ Drill-down</label></li>
+<li>(지난 범위) 주문 상세 화면이 매번 주문 테이블과 고객 테이블을 조인하느라 느려져서, 고객 이름 열을 주문 테이블에 한 번 더 저장하기로 했다. 이 결정과 그에 따르는 부담을 바르게 설명한 것은?<label class="opt"><input type="radio" name="D091-q4" value="1">① 정규화를 더 진행한 것이며, 중복이 줄어 갱신 이상이 사라진다</label><label class="opt"><input type="radio" name="D091-q4" value="2">② 반정규화이며, 조인이 늘어나 조회 성능은 오히려 낮아진다</label><label class="opt"><input type="radio" name="D091-q4" value="3">③ 반정규화이며, 조회는 빨라지지만 고객 이름이 바뀌면 두 곳을 함께 고쳐야 하는 부담이 생긴다</label><label class="opt"><input type="radio" name="D091-q4" value="4">④ 역공학이며, 운영 중인 DB에서 논리 모델을 뽑아내는 작업이다</label></li>
+<li>(지난 범위) 본점의 자바 프로그램이 다른 서버에 있는 C++ 객체의 메서드를 자기 프로그램 안의 객체처럼 호출하려 한다. CORBA 표준에 따라 분산된 객체 사이의 요청과 응답을 중개하는 미들웨어는?<label class="opt"><input type="radio" name="D091-q5" value="1">① RPC</label><label class="opt"><input type="radio" name="D091-q5" value="2">② ORB</label><label class="opt"><input type="radio" name="D091-q5" value="3">③ MOM</label><label class="opt"><input type="radio" name="D091-q5" value="4">④ WAS</label></li>
+</ol><div class="answer-bar" data-id="D091" data-n="5"><code></code><button type="button">답안 복사</button></div><p><small>고른 뒤 <b>답안 복사</b> → 디스코드 공부 채널에 붙여넣기 하면 돼요.</small></p>
+<p>답장: 정처기 D091: 1)번호 2)번호 3)번호 4)번호 5)번호</p>
+<p><small>참고: <a href="https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html">Apache HDFS 구조</a> · <a href="https://hadoop.apache.org/docs/stable/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html">Apache MapReduce</a> · <a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">구글 MapReduce 논문</a> · <a href="https://attic.apache.org/projects/sqoop.html">Apache Attic</a> · <a href="https://hbase.apache.org/">HBase</a> · <a href="https://hive.apache.org/">Hive</a> · <a href="https://pig.apache.org/">Pig</a> · <a href="https://www.mongodb.com/resources/basics/databases/nosql-explained">MongoDB NoSQL</a> · <a href="https://www.allthingsdistributed.com/2008/12/eventually_consistent.html">결과적 일관성</a> · <a href="https://www.ibm.com/think/topics/data-warehouse">IBM 웨어하우스</a> · <a href="https://www.ibm.com/think/topics/olap">IBM OLAP</a> · <a href="https://www.ibm.com/think/topics/data-mining">IBM 마이닝</a> · <a href="https://www.postgresql.org/docs/current/catalogs.html">PostgreSQL 시스템 카탈로그</a></small></p>
+<p class="meta"><a href="2027-01-03-D090.html">← D090</a>  </p>
+<script>
+document.querySelectorAll('.answer-bar').forEach(bar=>{
+  const id=bar.dataset.id,n=+bar.dataset.n,out=bar.querySelector('code'),btn=bar.querySelector('button');
+  const text=()=>'정처기 '+id+': '+Array.from({length:n},(_,i)=>{const c=document.querySelector('input[name="'+id+'-q'+(i+1)+'"]:checked');return (i+1)+')'+(c?c.value:'?')}).join(' ');
+  document.querySelectorAll('input[name^="'+id+'-q"]').forEach(r=>r.addEventListener('change',()=>{out.textContent=text()}));
+  out.textContent=text();
+  btn.addEventListener('click',async()=>{const t=text();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='답안 복사',1500)});
+});
+</script>
+
+<script type="module">
+// SQL 실습 상자: text/plain sql-seed 스크립트(data-db=이름)에 스키마·데이터
+//              .sql-run(data-db=이름, data-note=예상 질문) 안의 textarea에 쿼리
+// 처음 실행할 때 PGlite(브라우저 안 PostgreSQL)를 불러와 seed를 넣는다. 실행할 때마다 seed 상태에서 다시 시작한다.
+const PG = 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.5.15/dist/index.js';
+let mod = null;
+async function freshDb(name){
+  mod = mod || await import(PG);
+  const db = new mod.PGlite();
+  const seed = document.querySelector('script.sql-seed[data-db="'+name+'"]');
+  if (seed) await db.exec(seed.textContent);
+  return db;
+}
+const esc = v => v===null ? '<i class="null">NULL</i>' : String(v).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function table(r){
+  if (!r.fields || !r.fields.length) return '<p class="sql-msg">'+(r.affectedRows!=null ? r.affectedRows+'행이 바뀌었어요.' : '실행 완료')+'</p>';
+  const h = r.fields.map(f=>'<th>'+esc(f.name)+'</th>').join('');
+  const b = r.rows.map(row=>'<tr>'+r.fields.map(f=>'<td>'+esc(row[f.name])+'</td>').join('')+'</tr>').join('');
+  return '<table class="tight sql-out"><tr>'+h+'</tr>'+b+'</table><p class="sql-msg">'+r.rows.length+'행</p>';
+}
+document.querySelectorAll('.sql-run').forEach(box=>{
+  const ta = box.querySelector('textarea'), orig = ta.value;
+  ta.rows = Math.max(3, orig.split('\n').length + 1); ta.spellcheck = false;
+  const bar = document.createElement('div'); bar.className='sql-bar';
+  const run = document.createElement('button'); run.type='button'; run.textContent='▶ 실행';
+  const reset = document.createElement('button'); reset.type='button'; reset.textContent='원래 쿼리';
+  const out = document.createElement('div'); out.className='sql-result';
+  if (box.dataset.note) { const n=document.createElement('p'); n.className='sql-note'; n.textContent='먼저 예상해 보세요: '+box.dataset.note; box.insertBefore(n, ta); }
+  bar.append(run, reset); box.append(bar, out);
+  reset.onclick = ()=>{ ta.value = orig; out.innerHTML=''; };
+  run.onclick = async ()=>{
+    run.disabled = true; out.innerHTML = '<p class="sql-msg">'+(mod?'실행 중…':'처음 한 번은 DB 엔진을 불러와요(몇 초)…')+'</p>';
+    try {
+      const db = await freshDb(box.dataset.db);
+      const rs = await db.exec(ta.value);
+      out.innerHTML = rs.filter(r=>r.fields && r.fields.length).map(table).join('') || table(rs[rs.length-1]||{});
+      db.close();
+    } catch(e) { out.innerHTML = '<p class="sql-err">오류: '+esc(e.message)+'</p>'; }
+    run.disabled = false;
+  };
+  ta.addEventListener('keydown', e=>{ if ((e.ctrlKey||e.metaKey) && e.key==='Enter') run.click(); });
+});
+</script>
+<script>
+// 단계 애니메이션: <div class="steps" data-title="제목"><div class="step">…<p class="cap">설명</p></div>…</div>
+document.querySelectorAll('.steps').forEach(box=>{
+  const st=[...box.querySelectorAll(':scope > .step')]; let i=0, timer=null;
+  const head=document.createElement('div'); head.className='steps-head';
+  head.innerHTML='<b>'+(box.dataset.title||'단계별로 보기')+'</b><span class="steps-dots"></span>';
+  const dots=head.querySelector('.steps-dots');
+  st.forEach((_,k)=>{const d=document.createElement('button');d.type='button';d.className='dot';d.onclick=()=>{stop();show(k)};dots.append(d)});
+  const bar=document.createElement('div'); bar.className='steps-bar';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b};
+  const prev=mk('◀ 이전',()=>{stop();show(i-1)}), next=mk('다음 ▶',()=>{stop();show(i+1)});
+  const play=mk('▶▶ 자동',()=>{ if(timer){stop();return} play.textContent='■ 멈춤'; if(i===st.length-1) show(0); timer=setInterval(()=>{ if(i>=st.length-1){stop();return} show(i+1) },2600)});
+  function stop(){ if(timer){clearInterval(timer);timer=null} play.textContent='▶▶ 자동' }
+  function show(k){ i=Math.max(0,Math.min(st.length-1,k)); st.forEach((s,n)=>s.classList.toggle('on',n===i));
+    [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i)); prev.disabled=i===0; next.disabled=i===st.length-1;
+    }
+  box.prepend(head); box.append(bar); show(0);
+});
+</script>
+<div id="tp-seed" hidden><div class="tp-item"><div class="tp-name">🗄 menu <small>3행</small></div><table class="tight"><tr><th>menu_id</th><th>name</th><th>price</th></tr><tr><td>1</td><td>떡볶이</td><td>4000</td></tr><tr><td>2</td><td>순대</td><td>3500</td></tr><tr><td>3</td><td>튀김</td><td>3000</td></tr></table></div></div><script>
+// 예제 표 패널: 실습 DB 표 + 📌로 고정한 표를 옆(PC)·아래(폰) 패널에 띄운다. 스크롤해도 따라오고, 열림 상태는 페이지를 옮겨도 유지.
+(function(){
+const KEY='pin:'+location.pathname, seed=document.getElementById('tp-seed');
+const main=document.querySelector('main');
+const tables=[...main.querySelectorAll('table')].filter(t=>!t.closest('.sql-run,.tpanel,#tp-seed,.quiz,.answer-bar,nav'));
+const panel=document.createElement('aside');panel.className='tpanel';
+panel.innerHTML='<div class="tp-head"><b>📋 예제 표</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div><div class="tp-body"></div>';
+const bodyEl=panel.querySelector('.tp-body');
+const btn=document.createElement('button');btn.type='button';btn.className='tp-btn';btn.textContent='📋 예제 표';
+let pins=JSON.parse(localStorage[KEY]||'[]');
+function label(t){let e=t,cap='';for(let k=0;k<4&&e&&!cap;k++){e=e.previousElementSibling;if(e&&/^(H[2-4]|P|B)$/.test(e.tagName))cap=e.textContent.trim()}
+  const f=t.closest('figure');if(f&&f.querySelector('figcaption'))cap=f.querySelector('figcaption').textContent.trim();
+  return (cap||'표').slice(0,40)}
+function render(){
+  let h='';
+  if(seed&&seed.innerHTML.trim())h+='<div class="tp-sec">실습 DB(실행 상자가 쓰는 표)</div>'+seed.innerHTML;
+  const ps=pins.filter(i=>tables[i]);
+  h+='<div class="tp-sec">📌 고정한 표</div>'+(ps.length?ps.map(i=>'<div class="tp-item"><div class="tp-name">'+label(tables[i]).replace(/</g,'&lt;')+' <button type="button" class="tp-go" data-i="'+i+'">본문 위치</button> <button type="button" class="tp-un" data-i="'+i+'">빼기</button></div>'+tables[i].outerHTML+'</div>').join(''):'<p class="tp-empty">본문 표 오른쪽 위 📌를 누르면 여기에 꽂혀요.</p>');
+  bodyEl.innerHTML=h;
+  bodyEl.querySelectorAll('.tp-un').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
+  bodyEl.querySelectorAll('.tp-go').forEach(b=>b.onclick=()=>{tables[+b.dataset.i].scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<1100)open(false)});
+  tables.forEach((t,i)=>{const p=t.previousElementSibling;if(p&&p.classList.contains('tp-pin'))p.classList.toggle('on',pins.includes(i))})}
+function toggle(i){pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];localStorage[KEY]=JSON.stringify(pins);render();if(pins.includes(i))open(true)}
+function open(o){document.body.classList.toggle('tp-open',o);localStorage.tpOpen=o?1:0;btn.textContent=o?'📋 닫기':'📋 예제 표'}
+tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tp-pin';b.title='예제 표 패널에 고정';b.textContent='📌';b.onclick=()=>toggle(i);t.before(b)});
+panel.querySelector('.tp-x').onclick=()=>open(false);btn.onclick=()=>open(!document.body.classList.contains('tp-open'));
+document.body.append(panel,btn);render();open(localStorage.tpOpen==='1');
+})();
+</script>
+<footer>2027년 정기 기사 1회 정보처리기사 필기 준비 · 공식 범위: Q-Net 2027~2029 출제기준</footer>
+</main></body></html>
